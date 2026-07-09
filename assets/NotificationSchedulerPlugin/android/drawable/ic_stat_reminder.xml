@@ -1,14 +1,13 @@
 <!--
   Icône de notification (statut) du rappel quotidien Hebdi — feuille stylée.
-  Android n'utilise que l'ALPHA d'une icône de statut : la couleur est imposée
-  par le système (teinte blanche). Le remplissage blanc ci-dessous n'est donc
-  qu'une convention.
+  Emplacement imposé par le plugin : au moment de l'export Android, celui-ci copie
+  tout le contenu de res://assets/NotificationSchedulerPlugin/android/ vers
+  res://android/build/res/ (voir NotificationSchedulerPlugin.gd::_export_begin).
+  Ce fichier devient donc res/drawable/ic_stat_reminder.xml dans l'APK.
 
-  PLACEMENT (après installation du plugin + reconstruction du template Android) :
-  copier ce fichier dans le build Android sous
-      android/build/src/main/res/drawable-anydpi-v24/ic_stat_reminder.xml
-  (créer le dossier si besoin). Le nom "ic_stat_reminder" doit correspondre à
-  ReminderService.ICON_NAME. Voir design_v2.md section 8.
+  Android n'utilise que l'ALPHA d'une icône de statut : la teinte (blanc) est
+  imposée par le système. Le nom "ic_stat_reminder" doit rester synchronisé avec
+  ReminderService.ICON_NAME. Source éditable : assets/notification/ic_stat_reminder.svg.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"

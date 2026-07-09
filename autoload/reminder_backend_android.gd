@@ -10,12 +10,10 @@ extends Node
 ## Prérequis : le plugin doit être installé (addons/) et le template d'export
 ## Android reconstruit. Voir design_v2.md section 8.
 ##
-## À CONFIRMER après installation du plugin (noms exacts) : le constructeur du
-## nœud (NotificationScheduler.new()), les méthodes du builder (set_id, set_title,
-## set_content, set_small_icon_name, set_delay, set_interval / set_id, set_name,
-## set_description, set_importance) et les signaux (initialization_completed,
-## permission_granted, permission_denied). Un écart éventuel se corrige ici, sans
-## toucher au reste du jeu.
+## API confirmée contre le plugin installé (addons/NotificationSchedulerPlugin) :
+## signaux initialization_completed, post_notifications_permission_granted(name),
+## post_notifications_permission_denied(name) ; builders NotificationData /
+## NotificationChannel ; NotificationChannel.Importance.DEFAULT.
 
 var _plugin: NotificationScheduler
 var _on_ready: Callable
@@ -29,11 +27,11 @@ func setup(on_ready: Callable) -> void:
 	_plugin = NotificationScheduler.new()
 	add_child(_plugin)
 	_plugin.initialization_completed.connect(_on_initialized)
-	_plugin.permission_granted.connect(_on_permission_granted)
+	_plugin.post_notifications_permission_granted.connect(_on_permission_granted)
 	# Refus : on ne fait rien (principe directeur : jamais culpabilisant). Le
 	# réglage de l'heure reste enregistré ; l'utilisateur pourra réautoriser plus
 	# tard depuis les réglages système.
-	_plugin.permission_denied.connect(func() -> void: pass)
+	_plugin.post_notifications_permission_denied.connect(func(_permission_name: String) -> void: pass)
 	_plugin.initialize()
 
 func _on_initialized() -> void:
@@ -53,7 +51,7 @@ func _on_initialized() -> void:
 	else:
 		_plugin.request_post_notifications_permission()
 
-func _on_permission_granted() -> void:
+func _on_permission_granted(_permission_name: String) -> void:
 	_has_permission = true
 	_notify_ready()
 

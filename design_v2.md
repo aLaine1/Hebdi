@@ -234,13 +234,22 @@ absente.
   premier lancement** ; en cas de refus, rien n'est planifié (jamais culpabilisant).
 - Changer l'heure annule le rappel précédent et en replanifie un (même identifiant
   fixe) à la prochaine occurrence, répété toutes les 24 h.
-- Icône de statut monochrome : `ic_stat_reminder`
-  ([assets/notification/](assets/notification/)).
+- Icône de statut monochrome `ic_stat_reminder` : placée dans le dossier d'assets
+  que le plugin attend, `assets/NotificationSchedulerPlugin/android/drawable/`. À
+  l'export, le plugin recopie automatiquement ce dossier vers `android/build/res/`
+  (voir `NotificationSchedulerPlugin.gd::_export_begin`). Source SVG éditable :
+  [assets/notification/ic_stat_reminder.svg](assets/notification/ic_stat_reminder.svg).
 
-> **Prérequis de build.** Nécessite l'installation du plugin dans l'éditeur Godot
-> (dépose `addons/`), la copie de l'icône dans `res/` du template Android, et une
-> reconstruction du template d'export. Étapes détaillées suivies hors de ce
-> document. Non testable hors appareil/émulateur Android 13+.
+**Statut : vérifié de bout en bout** sur émulateur Pixel 8 (Android 16, API 36) —
+permission demandée au 1er lancement, planification avec le bon délai (calculé sur
+l'horloge murale), alarme déclenchée à l'heure, notification postée avec le bon
+canal, titre et icône.
+
+> **Prérequis de build.** Le plugin doit être installé dans l'éditeur Godot (dépose
+> `addons/NotificationSchedulerPlugin/`, AAR natif inclus). L'export Android requiert
+> un chemin JDK valide dans les réglages d'éditeur Godot (`export/android/java_sdk_path`,
+> ex. le JBR d'Android Studio). Build : `Godot --headless --export-debug "Android"
+> builds/android/hebdi.apk`. Non testable hors appareil/émulateur Android 13+.
 
 ---
 
