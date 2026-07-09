@@ -4,17 +4,48 @@ extends RefCounted
 ## Identifiants de semaine au format ISO 8601 ("2026-W28"), utilisés comme
 ## clé partout (état de catégorie, historique hebdo, entrées d'herbier).
 
+## Seam d'horloge : SEUL point d'injection de "maintenant" pour toute la logique
+## de dates du jeu. Par défaut = heure murale locale (+ un décalage de simulation
+## en mode dev). Les tests remplacent _now_provider par une date fixe (déterministe) ;
+## l'outil dev bump dev_offset_seconds pour avancer dans le temps. Voir
+## tests/ et l'outil "avancer la date" des réglages.
+##
+## L'unix produit est un unix "mural local" (le dict local traité comme UTC, comme
+## partout ailleurs dans ce fichier via get_unix_time_from_datetime_dict) : avec
+## dev_offset_seconds = 0, _now_datetime() rend exactement le même an/mois/jour que
+## Time.get_datetime_dict_from_system(), donc le comportement par défaut est inchangé.
+static var dev_offset_seconds: float = 0.0
+static var _now_provider: Callable = func() -> float:
+	return Time.get_unix_time_from_datetime_dict(Time.get_datetime_dict_from_system()) + dev_offset_seconds
+
+static func _now_datetime() -> Dictionary:
+	return Time.get_datetime_dict_from_unix_time(int(_now_provider.call()))
+
+## Fige "maintenant" à une date précise (tests). midi par défaut, sans importance
+## pour l'identifiant de semaine/mois.
+static func _set_fixed_now(year: int, month: int, day: int) -> void:
+	var unix := Time.get_unix_time_from_datetime_dict({
+		"year": year, "month": month, "day": day, "hour": 12, "minute": 0, "second": 0
+	})
+	_now_provider = func() -> float: return unix
+
+## Restaure l'horloge réelle (fin de test).
+static func _reset_clock() -> void:
+	dev_offset_seconds = 0.0
+	_now_provider = func() -> float:
+		return Time.get_unix_time_from_datetime_dict(Time.get_datetime_dict_from_system()) + dev_offset_seconds
+
 static func current_week_id() -> String:
-	var dt := Time.get_datetime_dict_from_system()
+	var dt := _now_datetime()
 	return week_id_for_date(dt["year"], dt["month"], dt["day"])
 
 static func today_date_string() -> String:
-	var dt := Time.get_datetime_dict_from_system()
+	var dt := _now_datetime()
 	return "%04d-%02d-%02d" % [dt["year"], dt["month"], dt["day"]]
 
 ## Identifiant de mois calendaire ("2026-07"), pour le cycle des arbres.
 static func current_month_id() -> String:
-	var dt := Time.get_datetime_dict_from_system()
+	var dt := _now_datetime()
 	return "%04d-%02d" % [dt["year"], dt["month"]]
 
 static func week_id_for_date(year: int, month: int, day: int) -> String:

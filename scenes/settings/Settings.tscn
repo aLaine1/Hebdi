@@ -37,6 +37,16 @@ layout_mode = 2
 layout_mode = 2
 text = "Mode développeur (arrosage sans limite)"
 
+[node name="AdvanceWeekButton" type="Button" parent="DevTools"]
+layout_mode = 2
+visible = false
+text = "Avancer la date simulée d'1 semaine"
+
+[node name="AdvanceMonthButton" type="Button" parent="DevTools"]
+layout_mode = 2
+visible = false
+text = "Avancer la date simulée d'1 mois"
+
 [node name="AdvanceCycleButton" type="Button" parent="DevTools"]
 layout_mode = 2
 visible = false
@@ -50,5 +60,7 @@ text = "Réinitialiser toute la progression"
 [connection signal="value_changed" from="ReminderTimePicker/HourSpin" to="." method="_on_hour_spin_value_changed"]
 [connection signal="value_changed" from="ReminderTimePicker/MinuteSpin" to="." method="_on_minute_spin_value_changed"]
 [connection signal="toggled" from="DevTools/DevModeToggle" to="." method="_on_dev_mode_toggled"]
+[connection signal="pressed" from="DevTools/AdvanceWeekButton" to="." method="_on_advance_week_button_pressed"]
+[connection signal="pressed" from="DevTools/AdvanceMonthButton" to="." method="_on_advance_month_button_pressed"]
 [connection signal="pressed" from="DevTools/AdvanceCycleButton" to="." method="_on_advance_cycle_button_pressed"]
 [connection signal="pressed" from="DevTools/ResetButton" to="." method="_on_reset_button_pressed"]

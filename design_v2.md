@@ -288,11 +288,29 @@ canal, titre et icône.
 | 3 badges (1 par catégorie), déclenchement non consécutif | ✅ (vérifié sur émulateur) |
 | Boutique de récompenses (échange de badges) | ✅ |
 | Sauvegarde JSON avec migration de schéma | ✅ |
-| Mode développeur (pousse, complétion de cycle, badges, reset) | ✅ |
+| Mode développeur (pousse, complétion, badges, reset, **simulation de date**) | ✅ |
 | Notifications locales (rappel quotidien Android) | ✅ |
+| **Tests unitaires** (IsoWeek + rollover HabitService) | ✅ (runner headless `tests/`) |
 | **Assets graphiques par variété** | ⏳ **[À FAIRE]** (rendu procédural) |
 | **Contenu complet (~112 variétés)** | ⏳ **[À FAIRE]** (8 de démo) |
 | **Éditeur de récompenses in-app** | ⏳ **[À FAIRE]** |
+
+### Fiabilité du moteur temporel
+
+Toute la logique de dates passe par un **seam d'horloge unique** dans
+[`IsoWeek`](scripts/util/iso_week.gd) (`_now_provider`) : par défaut l'heure murale
+réelle, remplaçable par une date fixe (tests) ou décalée par `dev_offset_seconds`
+(simulation). Cela permet deux choses :
+
+- **Tests unitaires headless** dans [`tests/`](tests/) — `IsoWeek` (semaines ISO
+  52/53, bornes d'année, `next_week_id`, backfill) et le rollover de `HabitService`
+  (crédit à la complétion, seuils de badge, comblement du heatmap, herbier).
+  Lancer : `godot --headless res://tests/RunTests.tscn` (code de sortie = nb d'échecs).
+  Exclus de l'export Android.
+- **Outil dev « avancer la date simulée »** (Réglages, mode dev) : bump l'horloge
+  d'1 semaine / 1 mois puis laisse `check_week_rollover` s'exécuter — exerce le VRAI
+  chemin de rollover (backfill, herbier, badges) qu'on ne verrait sinon qu'avec de
+  vraies semaines qui passent.
 
 ---
 

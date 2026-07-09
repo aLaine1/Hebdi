@@ -8,6 +8,10 @@ const SCHEMA_VERSION := 1
 
 var data: Dictionary = {}
 
+## Désactivé par les tests (voir tests/) pour rester hermétique : ils manipulent
+## `data` en mémoire sans jamais écrire ni écraser le vrai user://save.json.
+var _persistence_enabled: bool = true
+
 func _ready() -> void:
 	load_data()
 
@@ -21,6 +25,8 @@ func load_data() -> void:
 	data = _migrate(parsed) if typeof(parsed) == TYPE_DICTIONARY else _default_data()
 
 func save_data() -> void:
+	if not _persistence_enabled:
+		return
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	file.store_string(JSON.stringify(data, "\t"))
 	file.close()

@@ -1,0 +1,72 @@
+extends TestCase
+
+## Tests du moteur de règles (autoload/habit_service.gd) contre des dates simulées :
+## crédit de cycle à la complétion, seuils de badge, backfill du heatmap, herbier.
+## Utilise dev_force_water pour remplir les stades sans la limite journalière, et
+## check_week_rollover pour exercer le VRAI chemin de rollover (dates figées).
+
+func _fresh(year: int, month: int, day: int) -> void:
+	IsoWeek._set_fixed_now(year, month, day)
+	SaveManager.reset()
+	HabitService.dev_mode = false
+
+func _state(category_id: String) -> Dictionary:
+	return SaveManager.data["categories"][category_id]
+
+func test_flower_credited_on_completion() -> void:
+	_fresh(2026, 1, 5)
+	HabitService.check_week_rollover()
+	var cd: CategoryDef = ContentDB.get_category("sport")  # max_stage 3
+	for i in cd.max_stage:
+		HabitService.dev_force_water("sport")
+	eq(_state("sport")["stage"], 3, "fleur au stade final")
+	eq(_state("sport")["complete_cycles_count"], 1, "1 cycle crédité dès la complétion")
+
+func test_bouquet_badge_after_4_complete_weeks() -> void:
+	_fresh(2026, 1, 5)
+	var mondays := [[2026, 1, 5], [2026, 1, 12], [2026, 1, 19], [2026, 1, 26]]
+	var cd: CategoryDef = ContentDB.get_category("sport")
+	for m in mondays:
+		IsoWeek._set_fixed_now(m[0], m[1], m[2])
+		HabitService.check_week_rollover()
+		for i in cd.max_stage:
+			HabitService.dev_force_water("sport")
+	eq(SaveManager.data["badges"].get("bouquet", 0), 1, "1 badge Bouquet après 4 semaines complètes")
+	eq(SaveManager.data["badge_currency"], 1, "monnaie de badge = 1")
+	eq(_state("sport")["complete_cycles_count"], 0, "compteur remis à 0 après le badge (reste 0)")
+
+func test_tree_badge_on_single_completion() -> void:
+	_fresh(2026, 1, 5)
+	HabitService.check_week_rollover()
+	var cd: CategoryDef = ContentDB.get_category("lesson")  # max_stage 4, seuil badge 1
+	for i in cd.max_stage:
+		HabitService.dev_force_water("lesson")
+	eq(_state("lesson")["stage"], 4, "arbre au stade final")
+	eq(SaveManager.data["badges"].get("verger", 0), 1, "1 badge Arbre pour 1 arbre complété (seuil 1)")
+	eq(_state("lesson")["complete_cycles_count"], 0, "compteur remis à 0 après le badge")
+
+func test_backfill_records_skipped_weeks() -> void:
+	_fresh(2026, 1, 5)              # 2026-W02
+	HabitService.check_week_rollover()   # crée le cycle sport W02 (sans arrosage)
+	IsoWeek._set_fixed_now(2026, 1, 26)  # 2026-W05, 3 semaines plus tard
+	HabitService.check_week_rollover()   # finalise W02, comble W03/W04, ouvre W05
+	var history: Array = SaveManager.data["weekly_history"].get("sport", [])
+	eq(history.size(), 3, "W02 + W03 + W04 enregistrées (W05 en cours)")
+	var all_zero := true
+	for entry in history:
+		if entry["completions"] != 0 or entry["target"] != 3:
+			all_zero = false
+	is_true(all_zero, "semaines non complétées -> 0/3")
+
+func test_incomplete_cycle_not_credited() -> void:
+	_fresh(2026, 1, 5)
+	HabitService.check_week_rollover()
+	HabitService.dev_force_water("sport")   # stade 1 seulement (< 3)
+	IsoWeek._set_fixed_now(2026, 1, 12)     # semaine suivante
+	HabitService.check_week_rollover()      # finalise le cycle incomplet
+	eq(_state("sport")["complete_cycles_count"], 0, "cycle incomplet -> aucun crédit")
+	var herb: Array = SaveManager.data["herbarium"].filter(
+		func(e: Dictionary) -> bool: return e["category_id"] == "sport"
+	)
+	eq(herb.size(), 1, "1 entrée d'herbier (plante rencontrée au stade 1)")
+	eq(herb[0]["status"], "incomplete", "statut incomplet")
