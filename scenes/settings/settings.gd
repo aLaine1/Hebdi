@@ -13,8 +13,13 @@ extends Control
 @onready var reset_button: Button = $DevTools/ResetButton
 
 func _ready() -> void:
-	hour_spin.value = ReminderService.reminder_hour
-	minute_spin.value = ReminderService.reminder_minute
+	# set_value_no_signal : renseigner les champs ne doit PAS déclencher
+	# value_changed. Sinon, régler l'heure émet value_changed alors que les
+	# minutes valent encore 0 (renseignées juste après), ce qui sauvegarderait
+	# les minutes à 0 puis les relirait à 0 — le champ minutes se remettait à
+	# zéro à chaque ouverture de l'onglet.
+	hour_spin.set_value_no_signal(ReminderService.reminder_hour)
+	minute_spin.set_value_no_signal(ReminderService.reminder_minute)
 	dev_mode_toggle.button_pressed = HabitService.dev_mode
 	advance_cycle_button.visible = HabitService.dev_mode
 	reset_button.visible = HabitService.dev_mode
