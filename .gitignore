@@ -1,0 +1,10 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# Build artifacts (APK, exports)
+/builds/
+
+# Claude Code local files
+.claude/settings.local.json
+.claude/scheduled_tasks.lock

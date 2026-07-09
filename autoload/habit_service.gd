@@ -1,0 +1,349 @@
+extends Node
+
+## Moteur de règles (doc sections 3, 4, 7). Première passe fonctionnelle :
+## le tirage de couleur pondéré (doc 4.2) n'est pas implémenté — tirage
+## 100% uniforme, conforme au scope V1 (doc section 9).
+##
+## Une "période" de cycle dure une semaine (fleurs/légumes) ou un mois
+## (arbres, doc 4.1). Dans les deux cas, la pousse suit la même règle :
+## `category_def.max_stage` arrosages = stade final (3 pour fleurs/légumes,
+## 4 pour les arbres — 1 stade par semaine), le arrosage suivant donne de
+## l'engrais. Seule change l'unité d'un "arrosage" : un jour pour un cycle
+## hebdo, une semaine pour un cycle mensuel (doc : "1 session
+## d'apprentissage par semaine").
+##
+## target_frequency (CategoryDef) ne sert qu'au heatmap hebdomadaire (doc
+## section 5) : indépendant de la pousse, recalculé chaque semaine ISO même
+## pour les catégories à cycle mensuel (voir _sync_heatmap_weeks).
+##
+## La dorure (cadre/particules) n'a pas la même origine partout : pour un
+## cycle hebdo c'est l'engrais (arrosage au-delà du cap, doc 3.2) ; pour un
+## arbre c'est un bonus secret distinct — les 4 semaines qui l'ont fait
+## grandir se sont suivies sans interruption (voir _is_gilded).
+
+## Mode développeur (pas de persistance : désactivé à chaque relance) —
+## contourne la limite d'arrosage pour tester la pousse sans attendre un
+## vrai jour/semaine/mois. Ne touche jamais complete_today ni ses règles.
+var dev_mode: bool = false
+
+func complete_today(category_id: String) -> void:
+	var category_def: CategoryDef = ContentDB.get_category(category_id)
+	_ensure_current_cycle(category_id, category_def)
+	var state: Dictionary = SaveManager.data["categories"][category_id]
+
+	var period_id := _current_sub_period_id(category_def)
+	if state["periods_watered"].has(period_id):
+		return  # 1 arrosage max / jour ou / semaine selon le cycle (doc 3.1)
+
+	_apply_watering(category_id, state, category_def, period_id)
+
+## Identique à complete_today, mais avec un identifiant d'arrosage unique à
+## chaque appel : contourne volontairement le "1 arrosage max" pour pouvoir
+## enchaîner les stades et l'engrais depuis l'écran des réglages.
+func dev_force_water(category_id: String) -> void:
+	var category_def: CategoryDef = ContentDB.get_category(category_id)
+	_ensure_current_cycle(category_id, category_def)
+	var state: Dictionary = SaveManager.data["categories"][category_id]
+	_apply_watering(category_id, state, category_def, _dev_next_period_id(state, category_def))
+
+## Pour un cycle hebdo, n'importe quel identifiant unique suffit (seul le
+## compte importe). Pour un cycle mensuel, periods_watered doit contenir de
+## VRAIS identifiants de semaine (utilisés par _completed_in_consecutive_weeks
+## et _sync_heatmap_weeks) — on simule donc des semaines consécutives à
+## chaque appel plutôt qu'un identifiant arbitraire, ce qui teste au passage
+## le bonus "4 semaines sans interruption" en mitraillant le bouton.
+func _dev_next_period_id(state: Dictionary, category_def: CategoryDef) -> String:
+	if category_def.cycle_period != CategoryDef.CyclePeriod.MONTH:
+		return "dev_%d" % Time.get_ticks_usec()
+	var watered: Array = state["periods_watered"]
+	if watered.is_empty():
+		return IsoWeek.current_week_id()
+	return IsoWeek.next_week_id(watered[-1])
+
+## Efface toute la progression et retire de nouvelles graines pour repartir
+## de zéro (mode développeur).
+func dev_reset_all() -> void:
+	SaveManager.reset()
+	check_week_rollover()
+
+## Force la fin du cycle en cours (semaine ou mois) sans attendre le vrai
+## temps qui passe : ajoute une entrée d'herbier avec la progression
+## actuelle, compte les badges, écrit le heatmap, puis retire une nouvelle
+## graine. En temps normal, l'herbier/le suivi ne se remplissent QUE via ce
+## chemin (déclenché par la vraie date), donc dev_force_water seul ne suffit
+## pas à les tester. Peut créer plusieurs entrées sur la même semaine/mois
+## réel si appelé plusieurs fois d'affilée — sans conséquence en mode
+## développeur, le vrai jeu ne passe jamais par cette fonction.
+func dev_advance_cycle(category_id: String) -> void:
+	var category_def: CategoryDef = ContentDB.get_category(category_id)
+	_ensure_current_cycle(category_id, category_def)
+	var state: Dictionary = SaveManager.data["categories"][category_id]
+
+	if category_def.cycle_period == CategoryDef.CyclePeriod.MONTH:
+		# _finalize_cycle n'écrit le heatmap que pour les cycles hebdo (le
+		# mensuel passe par _sync_heatmap_weeks, qui ne voit que les vraies
+		# semaines écoulées) : on comble ici la semaine réelle en cours.
+		var completed: bool = state["periods_watered"].has(IsoWeek.current_week_id())
+		_record_week_history(category_id, IsoWeek.current_week_id(), 1 if completed else 0, category_def.target_frequency)
+
+	_finalize_cycle(category_id, state, category_def)
+	SaveManager.data["categories"][category_id] = _new_cycle_state(category_id, category_def, state["cycle_id"], state)
+	SaveManager.save_data()
+
+func dev_advance_all_cycles() -> void:
+	for category_id in ContentDB.categories.keys():
+		dev_advance_cycle(category_id)
+
+## Vrai si la plante en cours de pousse (ou déjà complétée ce cycle-ci)
+## affiche le bonus doré — sert au Jardin (particules/pastilles) en plus de
+## l'herbier. Voir _is_gilded pour la règle exacte selon le type de cycle.
+func is_gilded(category_id: String) -> bool:
+	var state: Dictionary = SaveManager.data["categories"].get(category_id, {})
+	if state.is_empty():
+		return false
+	return _is_gilded(state, ContentDB.get_category(category_id))
+
+func _apply_watering(category_id: String, state: Dictionary, category_def: CategoryDef, period_id: String) -> void:
+	state["periods_watered"].append(period_id)
+
+	if state["periods_watered"].size() <= category_def.max_stage:
+		state["stage"] = min(state["stage"] + 1, category_def.max_stage)
+		EventBus.plant_stage_changed.emit(category_id, state["stage"])
+	else:
+		state["fertilizer"] += 1  # surplus -> engrais (doc 3.2), cycle hebdo uniquement (voir _is_gilded)
+
+	# L'herbier se met à jour à chaque stade débloqué sans attendre la fin du
+	# cycle (une plante jamais arrosée, stade 0, ne compte pas comme
+	# "rencontrée" : elle reste verrouillée). Un arbre déjà à son stade max
+	# reste affiché complet jusqu'au prochain passage réel dans une nouvelle
+	# semaine (voir _ensure_current_cycle) — pas de redémarrage instantané.
+	if state["stage"] > 0:
+		var herbarium_entry := _record_herbarium_entry(category_id, state, category_def)
+		EventBus.variety_obtained.emit(herbarium_entry)
+
+	SaveManager.save_data()
+	EventBus.habit_completed.emit(category_id)
+
+## À appeler au lancement/reprise de l'app pour chaque catégorie : détecte un
+## changement de cycle (semaine ou mois), finalise le précédent, comble le
+## heatmap hebdomadaire (doc : "l'historique affichera 0/3 pour les semaines
+## loupées" — jamais punitif, juste un fait), quel que soit le cycle.
+func check_week_rollover() -> void:
+	for category_id in ContentDB.categories.keys():
+		_ensure_current_cycle(category_id, ContentDB.get_category(category_id))
+
+## Les badges sont une monnaie unique et fongible (doc 7.2 : "coût en
+## badges", pas de distinction de type à la dépense) ; `SaveManager.data["badges"]`
+## garde le détail par catégorie pour l'affichage/collection, jamais décrémenté.
+func redeem_reward(reward_id: String) -> bool:
+	var reward: RewardDef = ContentDB.rewards.get(reward_id)
+	if reward == null:
+		return false
+	var currency: int = SaveManager.data["badge_currency"]
+	if currency < reward.badge_cost:
+		return false
+	SaveManager.data["badge_currency"] = currency - reward.badge_cost
+	SaveManager.data["rewards_redeemed"].append({
+		"reward_id": reward_id,
+		"date": IsoWeek.today_date_string(),
+	})
+	SaveManager.save_data()
+	EventBus.reward_redeemed.emit(reward_id)
+	return true
+
+func _current_sub_period_id(category_def: CategoryDef) -> String:
+	if category_def.cycle_period == CategoryDef.CyclePeriod.MONTH:
+		return IsoWeek.current_week_id()
+	return IsoWeek.today_date_string()
+
+func _current_cycle_id(category_def: CategoryDef) -> String:
+	if category_def.cycle_period == CategoryDef.CyclePeriod.MONTH:
+		return IsoWeek.current_month_id()
+	return IsoWeek.current_week_id()
+
+func _ensure_current_cycle(category_id: String, category_def: CategoryDef) -> void:
+	var categories: Dictionary = SaveManager.data["categories"]
+	var current_cycle_id := _current_cycle_id(category_def)
+
+	if not categories.has(category_id):
+		categories[category_id] = _new_cycle_state(category_id, category_def, current_cycle_id)
+		SaveManager.save_data()
+		return
+
+	var state: Dictionary = categories[category_id]
+	_sync_heatmap_weeks(category_id, state, category_def)
+
+	if category_def.cycle_period == CategoryDef.CyclePeriod.MONTH and _tree_ready_to_restart(state, category_def):
+		# Un arbre déjà complet reste affiché tel quel jusqu'à la semaine
+		# suivante — il ne redémarre pas au même instant que sa complétion,
+		# mais dès qu'une nouvelle semaine réelle commence.
+		_finalize_cycle(category_id, state, category_def)
+		categories[category_id] = _new_cycle_state(category_id, category_def, current_cycle_id, state)
+		SaveManager.save_data()
+		return
+
+	if state["cycle_id"] == current_cycle_id:
+		SaveManager.save_data()
+		return
+
+	_finalize_cycle(category_id, state, category_def)
+	if category_def.cycle_period == CategoryDef.CyclePeriod.WEEK:
+		_backfill_skipped_weeks(category_id, category_def, state["cycle_id"], current_cycle_id)
+	categories[category_id] = _new_cycle_state(category_id, category_def, current_cycle_id, state)
+	SaveManager.save_data()
+
+## Un arbre déjà à son stade max (doc utilisateur : "laisser l'arbre dans sa
+## forme complète jusqu'au prochain reset hebdomadaire") ne redémarre pas
+## tant que la semaine réelle où il a fini de pousser n'est pas terminée.
+func _tree_ready_to_restart(state: Dictionary, category_def: CategoryDef) -> bool:
+	if state["stage"] < category_def.max_stage:
+		return false
+	var watered: Array = state["periods_watered"]
+	if watered.is_empty():
+		return false
+	return IsoWeek.current_week_id() != watered[-1]
+
+## Pour un cycle hebdo, le cycle EST la semaine : rien à faire ici, le
+## heatmap est déjà écrit par _finalize_cycle. Pour un cycle mensuel, il faut
+## quand même une entrée de heatmap CHAQUE semaine ISO écoulée, indépendamment
+## de la fin du mois — on avance donc semaine par semaine depuis la dernière
+## semaine déjà enregistrée.
+func _sync_heatmap_weeks(category_id: String, state: Dictionary, category_def: CategoryDef) -> void:
+	if category_def.cycle_period != CategoryDef.CyclePeriod.MONTH:
+		return
+	var current_week := IsoWeek.current_week_id()
+	var cursor: String = state.get("last_heatmap_week_id", state["cycle_id"])
+	var guard := 0
+	while cursor != current_week and guard < 520:  # ~10 ans de garde-fou
+		var completed: bool = state["periods_watered"].has(cursor)
+		_record_week_history(category_id, cursor, 1 if completed else 0, category_def.target_frequency)
+		cursor = IsoWeek.next_week_id(cursor)
+		guard += 1
+	state["last_heatmap_week_id"] = current_week
+
+func _finalize_cycle(category_id: String, state: Dictionary, category_def: CategoryDef) -> void:
+	var is_complete: bool = state["stage"] >= category_def.max_stage
+
+	if category_def.cycle_period == CategoryDef.CyclePeriod.WEEK:
+		_record_week_history(category_id, state["cycle_id"], state["periods_watered"].size(), category_def.target_frequency)
+
+	# Une plante jamais arrosée (stade 0) n'a jamais été "rencontrée" : elle
+	# reste verrouillée dans l'herbier plutôt que d'y apparaître incomplète.
+	if state["stage"] > 0:
+		var herbarium_entry := _record_herbarium_entry(category_id, state, category_def)
+		EventBus.variety_obtained.emit(herbarium_entry)
+
+	# Jamais de "mort" de plante (doc principe directeur) : un cycle incomplet
+	# ne fait juste pas progresser vers le badge, il ne remet rien à zéro
+	# (les 4 cycles du badge n'ont pas à se suivre, doc 7.1).
+	if is_complete:
+		state["complete_cycles_count"] += 1
+		_check_badge(category_id, state)
+
+	EventBus.week_rolled_over.emit(category_id, state)
+
+## Une variété garde une seule entrée dans l'herbier : redécouvrir une
+## variété déjà présente met à jour le meilleur stade atteint (et le statut/
+## la dorure qui vont avec) au lieu de dupliquer, sans jamais régresser
+## (doc principe directeur : jamais punitif).
+func _record_herbarium_entry(category_id: String, state: Dictionary, category_def: CategoryDef) -> Dictionary:
+	var herbarium: Array = SaveManager.data["herbarium"]
+	var variety_id: String = state["variety_id"]
+	var is_complete: bool = state["stage"] >= category_def.max_stage
+	var gilded: bool = _is_gilded(state, category_def)
+
+	for entry in herbarium:
+		if entry["variety_id"] != variety_id:
+			continue
+		if state["stage"] > entry["stage"]:
+			entry["stage"] = state["stage"]
+			entry["status"] = "complete" if is_complete else "incomplete"
+			entry["week_obtained"] = state["cycle_id"]
+		entry["gilded"] = entry["gilded"] or gilded
+		return entry
+
+	var new_entry := {
+		"variety_id": variety_id,
+		"category_id": category_id,
+		"week_obtained": state["cycle_id"],
+		"status": "complete" if is_complete else "incomplete",
+		"stage": state["stage"],
+		"gilded": gilded,
+	}
+	herbarium.append(new_entry)
+	return new_entry
+
+## Cycle hebdo (fleurs/légumes) : dorure = engrais, un arrosage au-delà du
+## cap de stade (doc 3.2). Cycle mensuel (arbres) : l'engrais ne représente
+## pas grand-chose sur un rythme d'1x/semaine — le bonus doré devient plutôt
+## "les 4 semaines qui ont fait grandir l'arbre se sont suivies sans trou".
+func _is_gilded(state: Dictionary, category_def: CategoryDef) -> bool:
+	if category_def.cycle_period == CategoryDef.CyclePeriod.MONTH:
+		return _completed_in_consecutive_weeks(state, category_def)
+	return state["fertilizer"] > 0
+
+func _completed_in_consecutive_weeks(state: Dictionary, category_def: CategoryDef) -> bool:
+	var watered: Array = state["periods_watered"]
+	if watered.size() < category_def.max_stage:
+		return false
+	for i in category_def.max_stage - 1:
+		if IsoWeek.next_week_id(watered[i]) != watered[i + 1]:
+			return false
+	return true
+
+func _check_badge(category_id: String, state: Dictionary) -> void:
+	var badge: BadgeDef = ContentDB.get_badge_for_category(category_id)
+	if badge == null:
+		return
+	while state["complete_cycles_count"] >= badge.threshold:
+		state["complete_cycles_count"] -= badge.threshold
+		var badges: Dictionary = SaveManager.data["badges"]
+		badges[badge.id] = badges.get(badge.id, 0) + 1
+		SaveManager.data["badge_currency"] += 1
+		EventBus.badge_earned.emit(badge.id, badges[badge.id])
+
+func _backfill_skipped_weeks(category_id: String, category_def: CategoryDef, from_week_id: String, to_week_id: String) -> void:
+	for skipped_week_id in IsoWeek.weeks_between_exclusive(from_week_id, to_week_id):
+		_record_week_history(category_id, skipped_week_id, 0, category_def.target_frequency)
+
+## Garde le compte brut (pas juste le taux) pour pouvoir afficher "X/Y" dans
+## le tableau de suivi (doc section 5/9), pas seulement une couleur.
+func _record_week_history(category_id: String, week_id: String, completions: int, target: int) -> void:
+	if not SaveManager.data["weekly_history"].has(category_id):
+		SaveManager.data["weekly_history"][category_id] = []
+	SaveManager.data["weekly_history"][category_id].append({
+		"week_id": week_id,
+		"completions": completions,
+		"target": target,
+		"completion_rate": (min(float(completions) / float(target), 1.0) if target > 0 else 0.0),
+	})
+
+func _new_cycle_state(category_id: String, category_def: CategoryDef, cycle_id: String, previous_state: Dictionary = {}) -> Dictionary:
+	# Seules les variétés déjà COMPLÈTES sortent du tirage — une incomplète
+	# doit pouvoir retomber au hasard pour laisser une chance de la finir
+	# (doc 3.3 : "elle pourra être complétée si l'utilisateur retombe sur sa
+	# graine aléatoirement une semaine suivante").
+	var completed_ids: Array = SaveManager.data["herbarium"].filter(
+		func(entry: Dictionary) -> bool: return entry["status"] == "complete"
+	).map(func(entry: Dictionary) -> String: return entry["variety_id"])
+	var candidates := ContentDB.get_uncompleted_varieties(category_id, completed_ids)
+	# Collection complète (doc 4.3) : en attendant les saisons V2, on retire
+	# simplement du pool de variétés déjà obtenues plutôt que de bloquer le tirage.
+	var pool: Array[PlantVarietyDef] = candidates if not candidates.is_empty() \
+		else ContentDB.variety_database.get_by_category(category_id)
+
+	var previous_count := 0
+	var last_heatmap_week_id := IsoWeek.current_week_id() if category_def.cycle_period == CategoryDef.CyclePeriod.MONTH else cycle_id
+	if not previous_state.is_empty():
+		previous_count = previous_state.get("complete_cycles_count", 0)
+		last_heatmap_week_id = previous_state.get("last_heatmap_week_id", last_heatmap_week_id)
+
+	return {
+		"cycle_id": cycle_id,
+		"variety_id": pool[randi() % pool.size()].id if not pool.is_empty() else "",
+		"stage": 0,
+		"periods_watered": [],
+		"fertilizer": 0,
+		"complete_cycles_count": previous_count,
+		"last_heatmap_week_id": last_heatmap_week_id,
+	}

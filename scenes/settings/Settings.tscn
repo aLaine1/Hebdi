@@ -1,0 +1,55 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/settings/settings.gd" id="1"]
+
+[node name="Settings" type="VBoxContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+
+[node name="ReminderTimePicker" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="ReminderTimePicker"]
+layout_mode = 2
+text = "Rappel du soir :"
+
+[node name="HourSpin" type="SpinBox" parent="ReminderTimePicker"]
+layout_mode = 2
+max_value = 23.0
+
+[node name="MinuteSpin" type="SpinBox" parent="ReminderTimePicker"]
+layout_mode = 2
+max_value = 59.0
+step = 5.0
+
+[node name="RewardEditor" type="VBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="Placeholder" type="Label" parent="RewardEditor"]
+layout_mode = 2
+text = "TODO: gestion des récompenses"
+
+[node name="DevTools" type="VBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="DevModeToggle" type="CheckButton" parent="DevTools"]
+layout_mode = 2
+text = "Mode développeur (arrosage sans limite)"
+
+[node name="AdvanceCycleButton" type="Button" parent="DevTools"]
+layout_mode = 2
+visible = false
+text = "Avancer le cycle (semaine/mois) — les 3 catégories"
+
+[node name="ResetButton" type="Button" parent="DevTools"]
+layout_mode = 2
+visible = false
+text = "Réinitialiser toute la progression"
+
+[connection signal="value_changed" from="ReminderTimePicker/HourSpin" to="." method="_on_hour_spin_value_changed"]
+[connection signal="value_changed" from="ReminderTimePicker/MinuteSpin" to="." method="_on_minute_spin_value_changed"]
+[connection signal="toggled" from="DevTools/DevModeToggle" to="." method="_on_dev_mode_toggled"]
+[connection signal="pressed" from="DevTools/AdvanceCycleButton" to="." method="_on_advance_cycle_button_pressed"]
+[connection signal="pressed" from="DevTools/ResetButton" to="." method="_on_reset_button_pressed"]

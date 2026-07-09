@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CategoryDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/category_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "sport"
+display_name = "Sport"
+plant_kind = 0
+target_frequency = 3

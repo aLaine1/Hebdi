@@ -1,0 +1,50 @@
+[gd_scene format=3 uid="uid://cnm1ba1bj1ahr"]
+
+[ext_resource type="Script" uid="uid://d2fjs4eeuga3o" path="res://scenes/garden/garden.gd" id="1"]
+[ext_resource type="PackedScene" uid="uid://d1q58kspas73d" path="res://scenes/garden/Parcelle.tscn" id="2"]
+
+[node name="Garden" type="Control" unique_id=151778291]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Carousel" type="ScrollContainer" parent="." unique_id=1861738928]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_scroll_mode = 3
+vertical_scroll_mode = 0
+script = ExtResource("1")
+
+[node name="PageList" type="HBoxContainer" parent="Carousel" unique_id=940606266]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="ParcelleSport" parent="Carousel/PageList" unique_id=585914218 instance=ExtResource("2")]
+layout_mode = 2
+category_id = "sport"
+
+[node name="ParcelleLesson" parent="Carousel/PageList" unique_id=1340317496 instance=ExtResource("2")]
+layout_mode = 2
+category_id = "lesson"
+
+[node name="ParcelleActivity" parent="Carousel/PageList" unique_id=1414832824 instance=ExtResource("2")]
+layout_mode = 2
+category_id = "activity"
+
+[node name="PageIndicator" type="HBoxContainer" parent="." unique_id=532333441]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -20.0
+grow_horizontal = 2
+grow_vertical = 0
+alignment = 1

@@ -1,0 +1,66 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/main/main.gd" id="1"]
+
+[node name="Main" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+
+[node name="ViewContainer" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_bottom = -64.0
+
+[node name="BottomNav" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -64.0
+
+[node name="GardenButton" type="Button" parent="BottomNav"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+clip_text = true
+text = "Jardin"
+
+[node name="TrackerButton" type="Button" parent="BottomNav"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+clip_text = true
+text = "Suivi"
+
+[node name="HerbariumButton" type="Button" parent="BottomNav"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+clip_text = true
+text = "Herbier"
+
+[node name="ShopButton" type="Button" parent="BottomNav"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+clip_text = true
+text = "Boutique"
+
+[node name="SettingsButton" type="Button" parent="BottomNav"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+clip_text = true
+text = "Réglages"
+
+[connection signal="pressed" from="BottomNav/GardenButton" to="." method="_on_garden_button_pressed"]
+[connection signal="pressed" from="BottomNav/TrackerButton" to="." method="_on_tracker_button_pressed"]
+[connection signal="pressed" from="BottomNav/HerbariumButton" to="." method="_on_herbarium_button_pressed"]
+[connection signal="pressed" from="BottomNav/ShopButton" to="." method="_on_shop_button_pressed"]
+[connection signal="pressed" from="BottomNav/SettingsButton" to="." method="_on_settings_button_pressed"]

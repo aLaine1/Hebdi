@@ -1,0 +1,263 @@
+# Document de design v2 — Hebdi
+
+> **À propos de cette version.** Ce document remplace `initial_design.md` et décrit
+> l'application **telle qu'elle est réellement implémentée** (prototype V1
+> fonctionnel), en intégrant les décisions prises pendant le développement. Les
+> écarts assumés par rapport au design initial sont signalés par un bloc
+> **« Évolution vs design initial »**. Ce qui reste prévu mais non implémenté est
+> marqué **[À FAIRE]** ou **[V2]**.
+
+---
+
+## 1. Vision
+
+Une application mobile simple et légèrement ludique pour aider à accomplir des
+tâches quotidiennes (sport, apprentissage, loisirs), en particulier le soir en
+rentrant du travail. Le cœur de l'expérience : chaque habitude tenue fait grandir
+une plante dans une **petite ferme/jardin**, que l'on collectionne dans un
+**herbier**. Les accomplissements importants donnent des **badges** échangeables
+contre de **vraies récompenses** choisies par l'utilisateur.
+
+Positionnement : plus simple qu'Habitica (pas de configuration lourde, pas de RPG
+complexe), plus riche qu'un tracker minimaliste (Streaks, Loop), dans l'esprit de
+Habits Garden / Finch mais avec une collection à plusieurs dimensions.
+
+**Principe directeur : jamais punitif.** Aucune mécanique ne fait perdre quelque
+chose d'acquis. La motivation vient de la progression et de la collection, pas de
+la peur de perdre. Ce principe est respecté partout : pas de « mort » de plante,
+une semaine ratée n'annule aucun progrès et s'affiche simplement `0/3` dans le
+suivi (un fait, pas une punition).
+
+---
+
+## 2. Catégories et mapping
+
+Trois catégories indépendantes, affichées comme trois **parcelles** en parallèle,
+chacune avec sa propre plante en cours.
+
+| Catégorie (`id`) | Élément cultivé | Type de cycle | Fréquence cible (suivi) |
+|---|---|---|---|
+| Sport (`sport`) | Fleurs 🌸 | Hebdomadaire | 3× / semaine |
+| Leçon (`lesson`) | Arbres 🌳 | **Mensuel** | 1× / semaine |
+| Activité (`activity`) | Légumes 🥕 | Hebdomadaire | 2× / semaine |
+
+La *fréquence cible* ne sert qu'au tableau de suivi (heatmap couleur) : elle est
+indépendante de la mécanique de pousse.
+
+**[V2]** Ajout possible d'une 4e catégorie (bien-être / sommeil → élevage
+d'animaux). Non prévu à court terme ; les 3 catégories sont actuellement définies
+en dur dans le chargement du contenu.
+
+---
+
+## 3. Mécanique de croissance
+
+### 3.1 Cycles, stades et unité d'arrosage
+
+L'app distingue deux **échelles de cycle**, unifiées par la même règle de pousse :
+1 arrosage = +1 stade, jusqu'au cap de la catégorie ; l'arrosage suivant donne de
+l'engrais.
+
+| | Cycle hebdo (fleurs, légumes) | Cycle mensuel (arbres) |
+|---|---|---|
+| Durée d'un cycle | 1 semaine ISO | 1 mois calendaire |
+| Unité d'un « arrosage » | 1 jour | 1 semaine |
+| Nombre de stades (`max_stage`) | **3** (Pousse → Bourgeon → Fleur/Fruit) | **4** |
+| Arrosage max | 1 / jour | 1 / semaine |
+
+> **Évolution vs design initial.** Le design initial prévoyait « 3 stades » pour
+> toutes les plantes (§3.1) mais décrivait déjà l'arbre comme « plus lent, 1 par
+> mois, 1 session d'apprentissage par semaine » (§4.1). L'implémentation a tranché
+> cette tension : **l'arbre est un cycle mensuel à 4 stades, arrosé 1×/semaine.**
+> Les fleurs et légumes restent hebdomadaires à 3 stades.
+
+### 3.2 Gestion du surplus et « dorure »
+
+Pour éviter l'impression d'effort perdu au-delà du cap de stades, l'arrosage
+excédentaire donne un **bonus doré** (cadre doré dans l'herbier, particules et
+pastilles dorées dans le jardin). L'origine du bonus **dépend du type de cycle** :
+
+- **Cycle hebdo (fleurs, légumes)** : chaque arrosage au-delà du 3e stade donne un
+  **engrais**. Au moins un engrais → plante dorée.
+- **Cycle mensuel (arbre)** : l'engrais a peu de sens sur un rythme d'1×/semaine.
+  Le bonus doré devient un **objectif secret de régularité** : les 4 semaines qui
+  ont fait grandir l'arbre se sont **suivies sans interruption**.
+
+> **Évolution vs design initial.** La dorure était classée en V2 dans le scope
+> minimal (§9.3) ; elle est finalement implémentée dès la V1. La règle spécifique
+> à l'arbre (4 semaines consécutives) est un ajout, l'engrais ne s'y appliquant pas.
+
+### 3.3 Semaine/cycle raté ou incomplet
+
+- Aucune perte, aucune « mort » de plante.
+- En dessous du cap, la plante reste bloquée à son stade atteint.
+- Une plante **au moins au stade 1** rejoint l'herbier en fin de cycle, marquée
+  « incomplète » si elle n'a pas atteint son stade final. Une plante **jamais
+  arrosée (stade 0)** n'est pas considérée comme « rencontrée » : elle reste
+  verrouillée dans l'herbier plutôt que d'y apparaître vide.
+- Une variété incomplète peut être **complétée plus tard** si l'utilisateur
+  retombe dessus par tirage aléatoire (les incomplètes restent dans le pool).
+
+---
+
+## 4. Système de collection
+
+### 4.1 Volume cible
+
+- **Fleurs** : ~50 variétés · **Légumes** : ~50 variétés · **Arbres** : ~12
+  (1 par mois → collection annuelle).
+- À raison d'1 nouvelle graine par cycle, la collection complète d'une catégorie
+  prend ~1 an.
+- **État actuel [À FAIRE]** : 8 variétés de démonstration seulement (3 fleurs,
+  2 arbres, 3 légumes). Le rendu des plantes est **procédural** (formes dessinées
+  au runtime) en attendant de vrais sprites — les champs sprite existent déjà sur
+  la ressource `PlantVarietyDef` mais ne sont pas encore renseignés.
+
+### 4.2 Tirage de la graine
+
+- **Aléatoire uniforme** parmi les variétés **non encore complétées** de la
+  catégorie. Une variété déjà complète sort du pool ; une incomplète peut
+  retomber. Si toutes sont complètes, le tirage repioche dans l'ensemble.
+
+> **Décision (point ouvert du design initial tranché).** Pas de tirage de couleur
+> pondéré par la performance de la semaine précédente. Tirage **100 % uniforme**,
+> plus simple et suffisant pour la V1.
+
+### 4.3 Collections saisonnières **[V2]**
+
+Après la collection de base, ajout de pools saisonniers (printemps/été/automne/
+hiver). Le champ `season` est déjà présent sur les variétés (`""` = collection de
+base) mais inactif.
+
+---
+
+## 5. Tableau de suivi (Tracker)
+
+Vue permanente façon « raid tracker » : un **tableau** avec **une ligne par
+semaine ISO** de l'année en cours et **une colonne par catégorie**. Chaque cellule
+est colorée selon le taux de complétion et affiche le compte brut `X/Y`.
+
+| Complétions / semaine | Couleur |
+|---|---|
+| 100 % | Vert |
+| Intermédiaire | Dégradé jaune → orange |
+| 0 % | Rouge |
+| Semaine future / sans donnée | Case grisée |
+
+- Les lignes de toute l'année sont générées à l'avance et grisées tant qu'aucune
+  donnée n'existe ; la vue se cale automatiquement sur la semaine courante.
+- L'historique se remplit tout seul, y compris pour les semaines où l'app est
+  restée fermée (comblées à `0/cible`) et pour les catégories à cycle mensuel
+  (une entrée par semaine ISO écoulée, indépendamment de la fin du mois).
+
+> **Décision (vue annuelle abandonnée).** Le design initial évoquait aussi une
+> « vue année en mini-carrés façon heatmap GitHub ». **La table actuelle suffit
+> pour le suivi** ; la vue annuelle en mini-carrés n'est pas retenue.
+
+---
+
+## 6. L'Herbier (vue collection)
+
+- Une grille **par catégorie** (onglets), affichant **toutes** les variétés de la
+  collection.
+- Compteur `X / Total` par catégorie.
+- Chaque case part **verrouillée** (silhouette générique, nom masqué « ??? »,
+  façon Pokédex) et se débloque dès qu'une entrée d'herbier existe pour cette
+  variété.
+- Une case débloquée affiche le nom, le meilleur stade atteint, et un **cadre** :
+  argent (complet) ou **or** (complet + doré). Redécouvrir une variété met à jour
+  son meilleur stade sans jamais régresser ni dupliquer l'entrée.
+
+> **Évolution vs design initial.** Pas de filtres séparés (obtenus / manquants /
+> rares) : l'état visuel de chaque case (verrouillée / argent / or) porte déjà
+> toute l'information. La semaine d'obtention est stockée mais pas affichée dans
+> la case pour l'instant.
+
+---
+
+## 7. Badges et récompenses réelles
+
+### 7.1 Déclenchement des badges
+
+- **Un badge par catégorie** : Bouquet (Sport), Panier (Activité), Verger (Leçon).
+- Un badge est obtenu au bout de **4 cycles complétés à 100 %** sur la catégorie.
+
+> **Décision confirmée : les 4 cycles n'ont PAS à être consécutifs.** Le design
+> initial parlait de « 4 semaines vertes d'affilée ». Ce choix a été **délibérément
+> changé** : compter des cycles complets non consécutifs est plus cohérent avec le
+> principe « jamais punitif » — une semaine ratée ne remet pas le compteur à zéro,
+> elle ne fait juste pas avancer vers le badge. L'idée de « régularité
+> consécutive » est conservée ailleurs, comme **bonus doré secret de l'arbre**
+> (cf. §3.2).
+
+> **Évolution vs design initial.** Le scope V1 (§9.6) ne prévoyait qu'un seul type
+> de badge ; l'implémentation en propose **trois**, un par catégorie.
+
+### 7.2 Boutique de récompenses réelles
+
+- Les badges sont une **monnaie unique et fongible** : peu importe de quelle
+  catégorie ils viennent à la dépense (le détail par catégorie est conservé pour
+  la collection, jamais décrémenté).
+- Chaque récompense a un **coût en badges**. L'échange **consomme** les badges,
+  sans retour en arrière (dépense assumée, cohérente avec le principe directeur).
+- Récompenses par défaut proposées, pour ne pas laisser un écran vide :
+
+| Récompense | Coût |
+|---|---|
+| Petit plaisir (café, snack…) | 1 badge |
+| Moyen plaisir (sortie, resto…) | 3 badges |
+| Grand plaisir (achat, week-end…) | 8 badges |
+
+- **[À FAIRE]** Édition de la liste de récompenses depuis l'app (les récompenses
+  sont pour l'instant définies dans les données du projet, pas éditables en jeu).
+
+---
+
+## 8. Notifications et contexte d'usage
+
+Objectif : aider à se motiver le soir en rentrant du travail.
+- Rappel doux quotidien, **heure configurable** (par défaut 19 h 00), un seul par
+  jour, ton non culpabilisant (ex. « Ta parcelle t'attend 🌱 »).
+- Pas de notification de relance en cas d'oublis répétés.
+
+> **État actuel [À FAIRE].** Le réglage de l'heure fonctionne et est sauvegardé,
+> mais **l'envoi de notifications n'est pas encore branché** : le planificateur est
+> un point d'extension isolé (`NotificationScheduler`) en attente d'un plugin de
+> notifications locales Android/iOS. C'est la principale fonctionnalité du design
+> restant à rendre opérationnelle.
+
+---
+
+## 9. État d'implémentation V1
+
+| Fonctionnalité | État |
+|---|---|
+| 3 catégories, 1 tâche par catégorie | ✅ |
+| Croissance à stades (3 hebdo / 4 mensuel) + engrais | ✅ |
+| Tirage aléatoire uniforme de la graine | ✅ |
+| Dorure (engrais + régularité secrète de l'arbre) | ✅ |
+| Tableau de suivi hebdo (heatmap couleur + `X/Y`) | ✅ |
+| Herbier (grille, verrouillage, cadres or/argent) | ✅ |
+| 3 badges (1 par catégorie), déclenchement non consécutif | ✅ |
+| Boutique de récompenses (échange de badges) | ✅ |
+| Sauvegarde JSON avec migration de schéma | ✅ |
+| Mode développeur (test de pousse sans attendre le temps réel) | ✅ |
+| **Notifications locales** | ⏳ **[À FAIRE]** (stub) |
+| **Assets graphiques par variété** | ⏳ **[À FAIRE]** (rendu procédural) |
+| **Contenu complet (~112 variétés)** | ⏳ **[À FAIRE]** (8 de démo) |
+| **Éditeur de récompenses in-app** | ⏳ **[À FAIRE]** |
+
+---
+
+## 10. Prévu pour plus tard (V2)
+
+- Collections saisonnières (printemps/été/automne/hiver).
+- 4e catégorie bien-être/sommeil avec système d'élevage d'animaux.
+- Tirage de variété pondéré par la performance (couleurs rares), si souhaité.
+
+### Points du design initial désormais tranchés
+
+- **Tirage de couleur** : uniforme, pas de pondération en V1.
+- **Nombre de badges pour les récompenses** : 1 / 3 / 8 badges (petit / moyen / grand).
+- **Consécutivité des badges** : non consécutifs (décision assumée, cf. §7.1).
+- **Vue annuelle du suivi** : abandonnée au profit de la table.
