@@ -22,7 +22,6 @@ max_value = 23.0
 [node name="MinuteSpin" type="SpinBox" parent="ReminderTimePicker"]
 layout_mode = 2
 max_value = 59.0
-step = 5.0
 
 [node name="RewardEditor" type="VBoxContainer" parent="."]
 layout_mode = 2
