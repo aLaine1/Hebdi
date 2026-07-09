@@ -220,11 +220,27 @@ Objectif : aider à se motiver le soir en rentrant du travail.
   jour, ton non culpabilisant (ex. « Ta parcelle t'attend 🌱 »).
 - Pas de notification de relance en cas d'oublis répétés.
 
-> **État actuel [À FAIRE].** Le réglage de l'heure fonctionne et est sauvegardé,
-> mais **l'envoi de notifications n'est pas encore branché** : le planificateur est
-> un point d'extension isolé (`NotificationScheduler`) en attente d'un plugin de
-> notifications locales Android/iOS. C'est la principale fonctionnalité du design
-> restant à rendre opérationnelle.
+**Implémentation.** Le rappel quotidien répété est branché sur Android via le
+plugin communautaire **cengiz-pz « Notification Scheduler »** (min Godot 4.7). Le
+câblage est isolé dans le service `ReminderService`
+([autoload/reminder_service.gd](autoload/reminder_service.gd)), qui ne référence
+**aucune** classe du plugin : tout le couplage vit dans un backend chargé
+uniquement sur Android ([autoload/reminder_backend_android.gd](autoload/reminder_backend_android.gd)).
+Hors Android (ou tant que le plugin n'est pas installé), le service est un no-op
+propre — le réglage de l'heure reste sauvegardé, seule l'émission réelle est
+absente.
+
+- La permission `POST_NOTIFICATIONS` (obligatoire Android 13+) est demandée **au
+  premier lancement** ; en cas de refus, rien n'est planifié (jamais culpabilisant).
+- Changer l'heure annule le rappel précédent et en replanifie un (même identifiant
+  fixe) à la prochaine occurrence, répété toutes les 24 h.
+- Icône de statut monochrome : `ic_stat_reminder`
+  ([assets/notification/](assets/notification/)).
+
+> **Prérequis de build.** Nécessite l'installation du plugin dans l'éditeur Godot
+> (dépose `addons/`), la copie de l'icône dans `res/` du template Android, et une
+> reconstruction du template d'export. Étapes détaillées suivies hors de ce
+> document. Non testable hors appareil/émulateur Android 13+.
 
 ---
 
@@ -242,7 +258,7 @@ Objectif : aider à se motiver le soir en rentrant du travail.
 | Boutique de récompenses (échange de badges) | ✅ |
 | Sauvegarde JSON avec migration de schéma | ✅ |
 | Mode développeur (test de pousse sans attendre le temps réel) | ✅ |
-| **Notifications locales** | ⏳ **[À FAIRE]** (stub) |
+| Notifications locales (rappel quotidien Android) | ✅ (code) · ⏳ install plugin + test appareil |
 | **Assets graphiques par variété** | ⏳ **[À FAIRE]** (rendu procédural) |
 | **Contenu complet (~112 variétés)** | ⏳ **[À FAIRE]** (8 de démo) |
 | **Éditeur de récompenses in-app** | ⏳ **[À FAIRE]** |

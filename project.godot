@@ -21,7 +21,7 @@ EventBus="*res://autoload/event_bus.gd"
 ContentDB="*res://autoload/content_db.gd"
 SaveManager="*res://autoload/save_manager.gd"
 HabitService="*res://autoload/habit_service.gd"
-NotificationScheduler="*res://autoload/notification_scheduler.gd"
+ReminderService="*res://autoload/reminder_service.gd"
 
 [display]
 
