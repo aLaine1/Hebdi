@@ -39,7 +39,7 @@ chacune avec sa propre plante en cours. **Ordre d'affichage fixe partout**
 | Catégorie (`id`) | Élément cultivé | Type de cycle | Fréquence cible (suivi) |
 |---|---|---|---|
 | Sport (`sport`) | Fleurs 🌸 | Hebdomadaire | 3× / semaine |
-| Activité (`activity`) | Fruits 🍅 | Hebdomadaire | 2× / semaine |
+| Activité (`activity`) | Fruits & légumes 🥕 | Hebdomadaire | 2× / semaine |
 | Leçon (`lesson`) | Arbres 🌳 | **Mensuel** | 1× / semaine |
 
 La *fréquence cible* ne sert qu'au tableau de suivi (heatmap couleur) : elle est
@@ -82,12 +82,12 @@ Pour éviter l'impression d'effort perdu au-delà du cap de stades, l'arrosage
 excédentaire donne un **bonus doré** (cadre doré dans l'herbier, particules et
 pastilles dorées dans le jardin). L'origine du bonus **dépend du type de cycle** :
 
-- **Fleurs (Sport)** : chaque arrosage au-delà du stade final donne un **engrais**.
-  Au moins un engrais → plante dorée (les pastilles de pousse virent au doré).
-- **Fruits (Activité)** : mêmes engrais, mais présentés comme un **stade secret**.
-  Les pastilles de pousse sont **2** (2/2) ; une **3ᵉ pastille secrète** ne
-  s'illumine (en doré) qu'une fois la plante fertilisée (stade 3/2), avec les
-  particules. Piloté par `show_fertilizer_dot` sur la `CategoryDef`.
+- **Fleurs & fruits (Sport, Activité)** : chaque arrosage au-delà du stade final
+  donne un **engrais**. Au moins un engrais → plante dorée : les **pastilles de
+  pousse passent de blanc à doré**, avec les particules. Même règle pour les deux,
+  seul le nombre de pastilles change (3 pour les fleurs, 2 pour les fruits). Un
+  fruit se complète donc à **2/2** (2 pastilles blanches), puis un **3ᵉ arrosage
+  bonus** (3/2) dore ses 2 pastilles.
 - **Arbre (Leçon)** : l'engrais a peu de sens sur un rythme d'1×/semaine. Le bonus
   doré devient un **objectif secret de régularité** : les 4 semaines qui ont fait
   grandir l'arbre se sont **suivies sans interruption**.
@@ -113,7 +113,7 @@ pastilles dorées dans le jardin). L'origine du bonus **dépend du type de cycle
 
 ### 4.1 Volume cible
 
-- **Fleurs** : ~50 variétés · **Fruits** : ~50 variétés · **Arbres** : ~12
+- **Fleurs** : ~50 variétés · **Fruits & légumes** : ~50 variétés · **Arbres** : ~12
   (1 par mois → collection annuelle).
 - À raison d'1 nouvelle graine par cycle, la collection complète d'une catégorie
   prend ~1 an.

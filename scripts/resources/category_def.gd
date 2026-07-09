@@ -16,11 +16,6 @@ enum CyclePeriod { WEEK, MONTH }
 @export var target_frequency: int = 1
 ## Nombre de stades de pousse pour CETTE catégorie (3 pour les fleurs, 2 pour les
 ## fruits, 4 pour les arbres — 1 stade par semaine pour l'arbre). Les arrosages
-## au-delà de ce cap donnent de l'engrais.
+## au-delà de ce cap donnent de l'engrais, qui dore les pastilles de pousse.
 @export var max_stage: int = 3
-## Affiche l'engrais comme un "stade secret" : une pastille dédiée, EN PLUS des
-## pastilles de croissance, qui ne s'illumine (en doré) qu'une fois la plante
-## fertilisée. Ex : les fruits (2 stades de pousse + 1 secret 3/2). Les autres
-## catégories dorent simplement leurs pastilles de croissance existantes.
-@export var show_fertilizer_dot: bool = false
 @export var icon: Texture2D
