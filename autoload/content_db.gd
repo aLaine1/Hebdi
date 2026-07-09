@@ -8,10 +8,13 @@ extends Node
 ## (testé sur Android : renvoie une liste vide, `categories` reste vide et
 ## tout ce qui en dépend plante silencieusement).
 
+## Ordre d'affichage voulu partout (parcelles, onglets Herbier, colonnes Suivi) :
+## Sport, Activité, Leçon. Les parcelles du Jardin suivent le même ordre dans
+## Garden.tscn.
 const CATEGORY_PATHS: Array[String] = [
 	"res://data/categories/sport.tres",
-	"res://data/categories/lesson.tres",
 	"res://data/categories/activity.tres",
+	"res://data/categories/lesson.tres",
 ]
 const VARIETY_DATABASE_PATH := "res://data/varieties_database.tres"
 const REWARD_PATHS: Array[String] = [

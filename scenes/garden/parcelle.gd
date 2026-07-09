@@ -37,10 +37,13 @@ func _center_fertilizer_particles() -> void:
 ## dans la scène, une seule Parcelle servant à toutes les catégories.
 func _build_progress_dots() -> void:
 	var category_def: CategoryDef = ContentDB.get_category(category_id)
-	var dot_count: int = category_def.max_stage if category_def else 3
+	var growth_dots: int = category_def.max_stage if category_def else 3
+	# Une pastille "secrète" en plus pour l'engrais quand la catégorie l'affiche
+	# ainsi (fruits : 2 pastilles de pousse + 1 secrète 3/2).
+	var secret_dot: int = 1 if (category_def and category_def.show_fertilizer_dot) else 0
 	for child in progress_dots.get_children():
 		child.queue_free()
-	for i in dot_count:
+	for i in growth_dots + secret_dot:
 		var dot := ColorRect.new()
 		dot.custom_minimum_size = DOT_SIZE
 		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -77,10 +80,20 @@ func _refresh() -> void:
 	# bonus doré (engrais ou, pour un arbre, semaines consécutives) se voit
 	# tout de suite dans le Jardin, pas juste en fin de semaine dans l'Herbier.
 	fertilizer_particles.emitting = is_fertilized
-	var lit_color := FERTILIZER_COLOR if is_fertilized else Color.WHITE
+	var show_secret_dot: bool = category_def != null and category_def.show_fertilizer_dot
 	for i in progress_dots.get_child_count():
 		var dot: Control = progress_dots.get_child(i)
-		dot.modulate = lit_color if i < stage else Color(1, 1, 1, 0.3)
+		if show_secret_dot and i == max_stage:
+			# Pastille secrète (engrais) : dorée une fois fertilisée, sinon un
+			# simple indice discret (plus effacé qu'une pastille de pousse vide).
+			dot.modulate = FERTILIZER_COLOR if is_fertilized else Color(1, 1, 1, 0.15)
+		elif i < stage:
+			# Pastille de pousse atteinte. Sans pastille secrète (fleurs, arbre),
+			# la dorure colore aussi les pastilles de pousse ; avec pastille
+			# secrète (fruits), seule cette dernière dore.
+			dot.modulate = FERTILIZER_COLOR if (is_fertilized and not show_secret_dot) else Color.WHITE
+		else:
+			dot.modulate = Color(1, 1, 1, 0.3)
 
 	# Le prochain arrosage donnera de l'engrais plutôt qu'un stade : le
 	# bouton l'annonce avant le clic.

@@ -33,16 +33,19 @@ suivi (un fait, pas une punition).
 ## 2. Catégories et mapping
 
 Trois catégories indépendantes, affichées comme trois **parcelles** en parallèle,
-chacune avec sa propre plante en cours.
+chacune avec sa propre plante en cours. **Ordre d'affichage fixe partout**
+(parcelles, onglets Herbier, colonnes Suivi) : Sport → Activité → Leçon.
 
 | Catégorie (`id`) | Élément cultivé | Type de cycle | Fréquence cible (suivi) |
 |---|---|---|---|
 | Sport (`sport`) | Fleurs 🌸 | Hebdomadaire | 3× / semaine |
+| Activité (`activity`) | Fruits 🍅 | Hebdomadaire | 2× / semaine |
 | Leçon (`lesson`) | Arbres 🌳 | **Mensuel** | 1× / semaine |
-| Activité (`activity`) | Légumes 🥕 | Hebdomadaire | 2× / semaine |
 
 La *fréquence cible* ne sert qu'au tableau de suivi (heatmap couleur) : elle est
-indépendante de la mécanique de pousse.
+indépendante de la mécanique de pousse. L'ordre unique vient de `CATEGORY_PATHS`
+([content_db.gd](autoload/content_db.gd)) et de l'ordre des parcelles dans
+[Garden.tscn](scenes/garden/Garden.tscn).
 
 **[V2]** Ajout possible d'une 4e catégorie (bien-être / sommeil → élevage
 d'animaux). Non prévu à court terme ; les 3 catégories sont actuellement définies
@@ -58,18 +61,20 @@ L'app distingue deux **échelles de cycle**, unifiées par la même règle de po
 1 arrosage = +1 stade, jusqu'au cap de la catégorie ; l'arrosage suivant donne de
 l'engrais.
 
-| | Cycle hebdo (fleurs, légumes) | Cycle mensuel (arbres) |
-|---|---|---|
-| Durée d'un cycle | 1 semaine ISO | 1 mois calendaire |
-| Unité d'un « arrosage » | 1 jour | 1 semaine |
-| Nombre de stades (`max_stage`) | **3** (Pousse → Bourgeon → Fleur/Fruit) | **4** |
-| Arrosage max | 1 / jour | 1 / semaine |
+| | Fleurs (Sport) | Fruits (Activité) | Arbre (Leçon) |
+|---|---|---|---|
+| Type de cycle | Hebdo | Hebdo | **Mensuel** |
+| Durée d'un cycle | 1 semaine ISO | 1 semaine ISO | 1 mois calendaire |
+| Unité d'un « arrosage » | 1 jour | 1 jour | 1 semaine |
+| Nombre de stades (`max_stage`) | **3** | **2** | **4** |
+| Arrosage max | 1 / jour | 1 / jour | 1 / semaine |
 
 > **Évolution vs design initial.** Le design initial prévoyait « 3 stades » pour
 > toutes les plantes (§3.1) mais décrivait déjà l'arbre comme « plus lent, 1 par
-> mois, 1 session d'apprentissage par semaine » (§4.1). L'implémentation a tranché
-> cette tension : **l'arbre est un cycle mensuel à 4 stades, arrosé 1×/semaine.**
-> Les fleurs et légumes restent hebdomadaires à 3 stades.
+> mois, 1 session d'apprentissage par semaine » (§4.1). L'implémentation a tranché :
+> **l'arbre est un cycle mensuel à 4 stades** (arrosé 1×/semaine), les **fleurs à
+> 3 stades**, et les **fruits à 2 stades** (2/2) plus un **stade secret** à l'engrais
+> (voir §3.2).
 
 ### 3.2 Gestion du surplus et « dorure »
 
@@ -77,11 +82,15 @@ Pour éviter l'impression d'effort perdu au-delà du cap de stades, l'arrosage
 excédentaire donne un **bonus doré** (cadre doré dans l'herbier, particules et
 pastilles dorées dans le jardin). L'origine du bonus **dépend du type de cycle** :
 
-- **Cycle hebdo (fleurs, légumes)** : chaque arrosage au-delà du 3e stade donne un
-  **engrais**. Au moins un engrais → plante dorée.
-- **Cycle mensuel (arbre)** : l'engrais a peu de sens sur un rythme d'1×/semaine.
-  Le bonus doré devient un **objectif secret de régularité** : les 4 semaines qui
-  ont fait grandir l'arbre se sont **suivies sans interruption**.
+- **Fleurs (Sport)** : chaque arrosage au-delà du stade final donne un **engrais**.
+  Au moins un engrais → plante dorée (les pastilles de pousse virent au doré).
+- **Fruits (Activité)** : mêmes engrais, mais présentés comme un **stade secret**.
+  Les pastilles de pousse sont **2** (2/2) ; une **3ᵉ pastille secrète** ne
+  s'illumine (en doré) qu'une fois la plante fertilisée (stade 3/2), avec les
+  particules. Piloté par `show_fertilizer_dot` sur la `CategoryDef`.
+- **Arbre (Leçon)** : l'engrais a peu de sens sur un rythme d'1×/semaine. Le bonus
+  doré devient un **objectif secret de régularité** : les 4 semaines qui ont fait
+  grandir l'arbre se sont **suivies sans interruption**.
 
 > **Évolution vs design initial.** La dorure était classée en V2 dans le scope
 > minimal (§9.3) ; elle est finalement implémentée dès la V1. La règle spécifique
@@ -104,12 +113,12 @@ pastilles dorées dans le jardin). L'origine du bonus **dépend du type de cycle
 
 ### 4.1 Volume cible
 
-- **Fleurs** : ~50 variétés · **Légumes** : ~50 variétés · **Arbres** : ~12
+- **Fleurs** : ~50 variétés · **Fruits** : ~50 variétés · **Arbres** : ~12
   (1 par mois → collection annuelle).
 - À raison d'1 nouvelle graine par cycle, la collection complète d'une catégorie
   prend ~1 an.
 - **État actuel [À FAIRE]** : 8 variétés de démonstration seulement (3 fleurs,
-  2 arbres, 3 légumes). Le rendu des plantes est **procédural** (formes dessinées
+  2 arbres, 3 fruits). Le rendu des plantes est **procédural** (formes dessinées
   au runtime) en attendant de vrais sprites — les champs sprite existent déjà sur
   la ressource `PlantVarietyDef` mais ne sont pas encore renseignés.
 
@@ -184,13 +193,13 @@ est colorée selon le taux de complétion et affiche le compte brut `X/Y`.
 | Catégorie | Badge | Seuil (cycles complets) |
 |---|---|---|
 | Sport (fleurs) | Bouquet | **4** plantes complétées |
-| Activité (légumes) | Panier | **4** plantes complétées |
+| Activité (fruits) | Panier | **4** plantes complétées |
 | Leçon (arbre) | Arbre | **1** arbre complété |
 
 - Le crédit se fait **au moment où la plante atteint son stade final** (une fois
   par cycle), pas à la fin de la semaine/mois : un bouquet/panier terminé compte
   immédiatement.
-- **Fleurs & légumes** : il faut **4 plantes complétées** (4 semaines à 100 %) pour
+- **Fleurs & fruits** : il faut **4 plantes complétées** (4 semaines à 100 %) pour
   un badge Bouquet/Panier — l'idée de « collection » (un bouquet, un panier).
 - **Arbre** : un arbre met ~1 mois (4 arrosages hebdo) à pousser ; **le compléter
   suffit** à obtenir un badge (seuil 1). Pas de notion de « verger » à assembler.

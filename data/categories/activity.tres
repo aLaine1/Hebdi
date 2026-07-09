@@ -8,3 +8,5 @@ id = "activity"
 display_name = "Activité"
 plant_kind = 2
 target_frequency = 2
+max_stage = 2
+show_fertilizer_dot = true

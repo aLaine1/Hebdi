@@ -29,13 +29,13 @@ theme_override_constants/separation = 0
 layout_mode = 2
 category_id = "sport"
 
-[node name="ParcelleLesson" parent="Carousel/PageList" unique_id=1340317496 instance=ExtResource("2")]
-layout_mode = 2
-category_id = "lesson"
-
 [node name="ParcelleActivity" parent="Carousel/PageList" unique_id=1414832824 instance=ExtResource("2")]
 layout_mode = 2
 category_id = "activity"
+
+[node name="ParcelleLesson" parent="Carousel/PageList" unique_id=1340317496 instance=ExtResource("2")]
+layout_mode = 2
+category_id = "lesson"
 
 [node name="PageIndicator" type="HBoxContainer" parent="." unique_id=532333441]
 unique_name_in_owner = true
