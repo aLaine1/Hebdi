@@ -13,6 +13,10 @@ const DOT_SIZE := Vector2(12, 12)
 @onready var progress_dots: HBoxContainer = $Center/Content/ProgressDots
 @onready var water_button: Button = $Center/Content/WaterButton
 
+# Construits au runtime, seulement en mode développeur (voir _build_dev_tools).
+var _dev_complete_button: Button
+var _dev_progress_label: Label
+
 func _ready() -> void:
 	EventBus.habit_completed.connect(_on_habit_completed)
 	EventBus.week_rolled_over.connect(_on_week_rolled_over)
@@ -22,6 +26,7 @@ func _ready() -> void:
 	plant_sprite.resized.connect(_center_fertilizer_particles)
 	_center_fertilizer_particles()
 	_build_progress_dots()
+	_build_dev_tools()
 	_refresh()
 
 func _center_fertilizer_particles() -> void:
@@ -80,3 +85,44 @@ func _refresh() -> void:
 	# Le prochain arrosage donnera de l'engrais plutôt qu'un stade : le
 	# bouton l'annonce avant le clic.
 	water_button.text = "Ajouter de l'engrais" if stage >= max_stage else "Arroser"
+
+	_update_dev_progress()
+
+## Mode développeur : un bouton pour compléter le cycle d'un coup + un compteur
+## live de progression vers le badge (threshold cycles complets = 1 badge).
+## Construits au runtime, seulement en mode dev, pour vérifier la mécanique de
+## badge sans attendre de vraies semaines ni quitter le Jardin.
+func _build_dev_tools() -> void:
+	if not HabitService.dev_mode:
+		return
+	var content: VBoxContainer = $Center/Content
+	_dev_complete_button = Button.new()
+	_dev_complete_button.text = "Compléter le cycle (dev)"
+	_dev_complete_button.pressed.connect(_on_dev_complete_pressed)
+	content.add_child(_dev_complete_button)
+
+	_dev_progress_label = Label.new()
+	_dev_progress_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_dev_progress_label.add_theme_font_size_override("font_size", 11)
+	content.add_child(_dev_progress_label)
+
+## dev_complete_cycle finalise le cycle PUIS en démarre un nouveau (stade 0) ;
+## les signaux émis pendant l'opération rafraîchissent la parcelle avec l'état
+## intermédiaire (plante complétée) avant que le nouveau cycle soit posé. Un
+## _refresh() après l'appel resynchronise l'affichage sur le cycle fraîchement
+## tiré.
+func _on_dev_complete_pressed() -> void:
+	HabitService.dev_complete_cycle(category_id)
+	_refresh()
+
+func _update_dev_progress() -> void:
+	if _dev_progress_label == null:
+		return
+	var badge: BadgeDef = ContentDB.get_badge_for_category(category_id)
+	if badge == null:
+		_dev_progress_label.text = ""
+		return
+	var state: Dictionary = SaveManager.data["categories"].get(category_id, {})
+	var count: int = state.get("complete_cycles_count", 0)
+	var earned: int = SaveManager.data["badges"].get(badge.id, 0)
+	_dev_progress_label.text = "Cycles complets : %d/%d · %s ×%d" % [count, badge.threshold, badge.display_name, earned]

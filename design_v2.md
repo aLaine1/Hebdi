@@ -263,11 +263,11 @@ canal, titre et icône.
 | Dorure (engrais + régularité secrète de l'arbre) | ✅ |
 | Tableau de suivi hebdo (heatmap couleur + `X/Y`) | ✅ |
 | Herbier (grille, verrouillage, cadres or/argent) | ✅ |
-| 3 badges (1 par catégorie), déclenchement non consécutif | ✅ |
+| 3 badges (1 par catégorie), déclenchement non consécutif | ✅ (vérifié sur émulateur) |
 | Boutique de récompenses (échange de badges) | ✅ |
 | Sauvegarde JSON avec migration de schéma | ✅ |
-| Mode développeur (test de pousse sans attendre le temps réel) | ✅ |
-| Notifications locales (rappel quotidien Android) | ✅ (code) · ⏳ install plugin + test appareil |
+| Mode développeur (pousse, complétion de cycle, badges, reset) | ✅ |
+| Notifications locales (rappel quotidien Android) | ✅ |
 | **Assets graphiques par variété** | ⏳ **[À FAIRE]** (rendu procédural) |
 | **Contenu complet (~112 variétés)** | ⏳ **[À FAIRE]** (8 de démo) |
 | **Éditeur de récompenses in-app** | ⏳ **[À FAIRE]** |

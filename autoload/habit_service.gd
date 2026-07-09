@@ -94,6 +94,22 @@ func dev_advance_all_cycles() -> void:
 	for category_id in ContentDB.categories.keys():
 		dev_advance_cycle(category_id)
 
+## Mode développeur : complète immédiatement le cycle en cours puis en démarre un
+## nouveau. Arrose jusqu'au stade final en contournant la limite d'arrosage, puis
+## passe par dev_advance_cycle (donc par le VRAI _finalize_cycle) : un appel =
+## exactement un cycle complet crédité vers le badge. Enchaîner les appels sur une
+## catégorie permet de vérifier l'obtention du badge (threshold cycles = 1 badge)
+## sans attendre de vraies semaines. Ne fait rien hors mode développeur.
+func dev_complete_cycle(category_id: String) -> void:
+	if not dev_mode:
+		return
+	var category_def: CategoryDef = ContentDB.get_category(category_id)
+	_ensure_current_cycle(category_id, category_def)
+	var state: Dictionary = SaveManager.data["categories"][category_id]
+	while state["stage"] < category_def.max_stage:
+		_apply_watering(category_id, state, category_def, _dev_next_period_id(state, category_def))
+	dev_advance_cycle(category_id)
+
 ## Vrai si la plante en cours de pousse (ou déjà complétée ce cycle-ci)
 ## affiche le bonus doré — sert au Jardin (particules/pastilles) en plus de
 ## l'herbier. Voir _is_gilded pour la règle exacte selon le type de cycle.
