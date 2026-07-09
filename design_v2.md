@@ -179,10 +179,23 @@ est colorée selon le taux de complétion et affiche le compte brut `X/Y`.
 
 ### 7.1 Déclenchement des badges
 
-- **Un badge par catégorie** : Bouquet (Sport), Panier (Activité), Verger (Leçon).
-- Un badge est obtenu au bout de **4 cycles complétés à 100 %** sur la catégorie.
+- **Un badge par catégorie**, avec un seuil qui dépend du rythme de la plante :
 
-> **Décision confirmée : les 4 cycles n'ont PAS à être consécutifs.** Le design
+| Catégorie | Badge | Seuil (cycles complets) |
+|---|---|---|
+| Sport (fleurs) | Bouquet | **4** plantes complétées |
+| Activité (légumes) | Panier | **4** plantes complétées |
+| Leçon (arbre) | Arbre | **1** arbre complété |
+
+- Le crédit se fait **au moment où la plante atteint son stade final** (une fois
+  par cycle), pas à la fin de la semaine/mois : un bouquet/panier terminé compte
+  immédiatement.
+- **Fleurs & légumes** : il faut **4 plantes complétées** (4 semaines à 100 %) pour
+  un badge Bouquet/Panier — l'idée de « collection » (un bouquet, un panier).
+- **Arbre** : un arbre met ~1 mois (4 arrosages hebdo) à pousser ; **le compléter
+  suffit** à obtenir un badge (seuil 1). Pas de notion de « verger » à assembler.
+
+> **Décision confirmée : les cycles n'ont PAS à être consécutifs.** Le design
 > initial parlait de « 4 semaines vertes d'affilée ». Ce choix a été **délibérément
 > changé** : compter des cycles complets non consécutifs est plus cohérent avec le
 > principe « jamais punitif » — une semaine ratée ne remet pas le compteur à zéro,

@@ -125,6 +125,14 @@ func _apply_watering(category_id: String, state: Dictionary, category_def: Categ
 	if state["periods_watered"].size() <= category_def.max_stage:
 		state["stage"] = min(state["stage"] + 1, category_def.max_stage)
 		EventBus.plant_stage_changed.emit(category_id, state["stage"])
+		# Le cycle est crédité vers le badge DÈS que la plante atteint son stade
+		# final, pas à la fin de la semaine/mois : un bouquet/panier terminé
+		# compte tout de suite, et un arbre terminé donne directement son badge
+		# (threshold 1). La complétion ne se produit qu'une fois par cycle : les
+		# arrosages suivants passent dans la branche else (engrais).
+		if state["stage"] == category_def.max_stage:
+			state["complete_cycles_count"] += 1
+			_check_badge(category_id, state)
 	else:
 		state["fertilizer"] += 1  # surplus -> engrais (doc 3.2), cycle hebdo uniquement (voir _is_gilded)
 
@@ -238,8 +246,6 @@ func _sync_heatmap_weeks(category_id: String, state: Dictionary, category_def: C
 	state["last_heatmap_week_id"] = current_week
 
 func _finalize_cycle(category_id: String, state: Dictionary, category_def: CategoryDef) -> void:
-	var is_complete: bool = state["stage"] >= category_def.max_stage
-
 	if category_def.cycle_period == CategoryDef.CyclePeriod.WEEK:
 		_record_week_history(category_id, state["cycle_id"], state["periods_watered"].size(), category_def.target_frequency)
 
@@ -249,13 +255,10 @@ func _finalize_cycle(category_id: String, state: Dictionary, category_def: Categ
 		var herbarium_entry := _record_herbarium_entry(category_id, state, category_def)
 		EventBus.variety_obtained.emit(herbarium_entry)
 
-	# Jamais de "mort" de plante (doc principe directeur) : un cycle incomplet
-	# ne fait juste pas progresser vers le badge, il ne remet rien à zéro
-	# (les 4 cycles du badge n'ont pas à se suivre, doc 7.1).
-	if is_complete:
-		state["complete_cycles_count"] += 1
-		_check_badge(category_id, state)
-
+	# Le crédit du badge se fait désormais à la complétion de la plante (voir
+	# _apply_watering), plus à la fin du cycle — rien à créditer ici. Jamais de
+	# "mort" de plante (doc principe directeur) : un cycle incomplet ne retire
+	# rien (les cycles du badge n'ont pas à se suivre).
 	EventBus.week_rolled_over.emit(category_id, state)
 
 ## Une variété garde une seule entrée dans l'herbier : redécouvrir une

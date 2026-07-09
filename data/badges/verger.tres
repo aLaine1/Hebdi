@@ -6,5 +6,5 @@
 script = ExtResource("1")
 id = "verger"
 category_id = "lesson"
-display_name = "Verger"
-threshold = 4
+display_name = "Arbre"
+threshold = 1
