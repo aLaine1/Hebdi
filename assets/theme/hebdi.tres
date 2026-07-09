@@ -1,0 +1,114 @@
+[gd_resource type="Theme" load_steps=9 format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/Nunito.ttf" id="1_font"]
+
+[sub_resource type="StyleBoxFlat" id="btn_normal"]
+content_margin_left = 22.0
+content_margin_top = 13.0
+content_margin_right = 22.0
+content_margin_bottom = 13.0
+bg_color = Color(0.451, 0.741, 0.471, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+shadow_color = Color(0.278, 0.239, 0.2, 0.18)
+shadow_size = 4
+shadow_offset = Vector2(0, 2)
+
+[sub_resource type="StyleBoxFlat" id="btn_hover"]
+content_margin_left = 22.0
+content_margin_top = 13.0
+content_margin_right = 22.0
+content_margin_bottom = 13.0
+bg_color = Color(0.549, 0.808, 0.565, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+shadow_color = Color(0.278, 0.239, 0.2, 0.18)
+shadow_size = 5
+shadow_offset = Vector2(0, 2)
+
+[sub_resource type="StyleBoxFlat" id="btn_pressed"]
+content_margin_left = 22.0
+content_margin_top = 13.0
+content_margin_right = 22.0
+content_margin_bottom = 13.0
+bg_color = Color(0.361, 0.631, 0.38, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="btn_disabled"]
+content_margin_left = 22.0
+content_margin_top = 13.0
+content_margin_right = 22.0
+content_margin_bottom = 13.0
+bg_color = Color(0.851, 0.831, 0.796, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxEmpty" id="empty"]
+
+[sub_resource type="StyleBoxFlat" id="card"]
+content_margin_left = 16.0
+content_margin_top = 16.0
+content_margin_right = 16.0
+content_margin_bottom = 16.0
+bg_color = Color(1.0, 0.992, 0.976, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.886, 0.851, 0.788, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+shadow_color = Color(0.278, 0.239, 0.2, 0.1)
+shadow_size = 6
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="StyleBoxFlat" id="nav_bar"]
+content_margin_left = 6.0
+content_margin_top = 8.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(1.0, 0.992, 0.976, 1)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+shadow_color = Color(0.278, 0.239, 0.2, 0.12)
+shadow_size = 10
+shadow_offset = Vector2(0, -2)
+
+[resource]
+default_font = ExtResource("1_font")
+default_font_size = 19
+Button/colors/font_color = Color(1.0, 1.0, 1.0, 1)
+Button/colors/font_hover_color = Color(1.0, 1.0, 1.0, 1)
+Button/colors/font_pressed_color = Color(1.0, 1.0, 1.0, 1)
+Button/colors/font_disabled_color = Color(0.596, 0.545, 0.478, 1)
+Button/font_sizes/font_size = 19
+Button/styles/normal = SubResource("btn_normal")
+Button/styles/hover = SubResource("btn_hover")
+Button/styles/pressed = SubResource("btn_pressed")
+Button/styles/disabled = SubResource("btn_disabled")
+Button/styles/focus = SubResource("empty")
+Label/colors/font_color = Color(0.278, 0.239, 0.2, 1)
+PanelContainer/styles/panel = SubResource("card")
+Panel/styles/panel = SubResource("card")
+NavBar/base_type = &"PanelContainer"
+NavBar/styles/panel = SubResource("nav_bar")
+NavButton/base_type = &"Button"
+NavButton/colors/font_color = Color(0.596, 0.545, 0.478, 1)
+NavButton/colors/font_hover_color = Color(0.451, 0.741, 0.471, 1)
+NavButton/colors/font_pressed_color = Color(0.361, 0.631, 0.38, 1)
+NavButton/font_sizes/font_size = 14
+NavButton/styles/normal = SubResource("empty")
+NavButton/styles/hover = SubResource("empty")
+NavButton/styles/pressed = SubResource("empty")
+NavButton/styles/focus = SubResource("empty")

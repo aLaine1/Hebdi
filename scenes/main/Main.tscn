@@ -14,53 +14,58 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_bottom = -64.0
+offset_bottom = -72.0
 
-[node name="BottomNav" type="HBoxContainer" parent="."]
+[node name="NavBar" type="PanelContainer" parent="."]
 layout_mode = 1
 anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -64.0
+offset_top = -72.0
+theme_type_variation = &"NavBar"
 
-[node name="GardenButton" type="Button" parent="BottomNav"]
+[node name="Buttons" type="HBoxContainer" parent="NavBar"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="GardenButton" type="Button" parent="NavBar/Buttons"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
+theme_type_variation = &"NavButton"
 clip_text = true
 text = "Jardin"
 
-[node name="TrackerButton" type="Button" parent="BottomNav"]
+[node name="TrackerButton" type="Button" parent="NavBar/Buttons"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
+theme_type_variation = &"NavButton"
 clip_text = true
 text = "Suivi"
 
-[node name="HerbariumButton" type="Button" parent="BottomNav"]
+[node name="HerbariumButton" type="Button" parent="NavBar/Buttons"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
+theme_type_variation = &"NavButton"
 clip_text = true
 text = "Herbier"
 
-[node name="ShopButton" type="Button" parent="BottomNav"]
+[node name="ShopButton" type="Button" parent="NavBar/Buttons"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
+theme_type_variation = &"NavButton"
 clip_text = true
 text = "Boutique"
 
-[node name="SettingsButton" type="Button" parent="BottomNav"]
+[node name="SettingsButton" type="Button" parent="NavBar/Buttons"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
+theme_type_variation = &"NavButton"
 clip_text = true
 text = "Réglages"
 
-[connection signal="pressed" from="BottomNav/GardenButton" to="." method="_on_garden_button_pressed"]
-[connection signal="pressed" from="BottomNav/TrackerButton" to="." method="_on_tracker_button_pressed"]
-[connection signal="pressed" from="BottomNav/HerbariumButton" to="." method="_on_herbarium_button_pressed"]
-[connection signal="pressed" from="BottomNav/ShopButton" to="." method="_on_shop_button_pressed"]
-[connection signal="pressed" from="BottomNav/SettingsButton" to="." method="_on_settings_button_pressed"]
+[connection signal="pressed" from="NavBar/Buttons/GardenButton" to="." method="_on_garden_button_pressed"]
+[connection signal="pressed" from="NavBar/Buttons/TrackerButton" to="." method="_on_tracker_button_pressed"]
+[connection signal="pressed" from="NavBar/Buttons/HerbariumButton" to="." method="_on_herbarium_button_pressed"]
+[connection signal="pressed" from="NavBar/Buttons/ShopButton" to="." method="_on_shop_button_pressed"]
+[connection signal="pressed" from="NavBar/Buttons/SettingsButton" to="." method="_on_settings_button_pressed"]

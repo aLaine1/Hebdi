@@ -35,6 +35,10 @@ window/handheld/orientation=1
 
 enabled=PackedStringArray("res://addons/NotificationSchedulerPlugin/plugin.cfg")
 
+[gui]
+
+theme/custom="res://assets/theme/hebdi.tres"
+
 [physics]
 
 3d/physics_engine="Jolt Physics"
@@ -44,3 +48,4 @@ enabled=PackedStringArray("res://addons/NotificationSchedulerPlugin/plugin.cfg")
 rendering_device/driver.windows="d3d12"
 renderer/rendering_method="mobile"
 textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.98, 0.96, 0.918, 1)

@@ -12,6 +12,13 @@ const TABS := {
 }
 
 @onready var view_container: Control = $ViewContainer
+@onready var _nav_buttons: Dictionary = {
+	"garden": $NavBar/Buttons/GardenButton,
+	"tracker": $NavBar/Buttons/TrackerButton,
+	"herbarium": $NavBar/Buttons/HerbariumButton,
+	"shop": $NavBar/Buttons/ShopButton,
+	"settings": $NavBar/Buttons/SettingsButton,
+}
 
 var _current_view: Node
 
@@ -39,3 +46,14 @@ func _show_tab(tab_id: String) -> void:
 		_current_view.queue_free()
 	_current_view = TABS[tab_id].instantiate()
 	view_container.add_child(_current_view)
+	_highlight_active_tab(tab_id)
+
+## Onglet actif = texte en couleur de marque ; les autres reprennent la couleur
+## de la variation NavButton (gris doux du thème).
+func _highlight_active_tab(tab_id: String) -> void:
+	for id in _nav_buttons:
+		var button: Button = _nav_buttons[id]
+		if id == tab_id:
+			button.add_theme_color_override("font_color", Palette.PRIMARY)
+		else:
+			button.remove_theme_color_override("font_color")

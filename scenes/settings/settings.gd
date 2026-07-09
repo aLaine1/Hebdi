@@ -30,9 +30,9 @@ func _ready() -> void:
 	dev_mode_toggle.button_pressed = HabitService.dev_mode
 	_set_dev_buttons_visible(HabitService.dev_mode)
 
-func _set_dev_buttons_visible(is_visible: bool) -> void:
+func _set_dev_buttons_visible(shown: bool) -> void:
 	for button in _dev_buttons:
-		button.visible = is_visible
+		button.visible = shown
 
 func _on_hour_spin_value_changed(value: float) -> void:
 	ReminderService.set_reminder_time(int(value), int(minute_spin.value))
