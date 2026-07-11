@@ -11,20 +11,31 @@ extends RefCounted
 ##
 ## Cahier des charges des images : docs/sprite_spec.md.
 
-const _PATH_FORMAT := "res://assets/sprites/%s/stage_%d.png"
+## Convention principale : "stage_<n>.png". On tolère aussi "stage<n>.png" (sans
+## underscore), variante fréquente à la génération — pour éviter que des images
+## bien déposées ne s'affichent pas à cause d'un simple souci de nommage.
+const _PATH_FORMATS: Array[String] = [
+	"res://assets/sprites/%s/stage_%d.png",
+	"res://assets/sprites/%s/stage%d.png",
+]
 
-## Cache par chemin (y compris les absences, mémorisées comme null) pour éviter
-## de refaire un ResourceLoader.exists à chaque redraw.
+## Cache par clé (y compris les absences, mémorisées comme null) pour éviter de
+## refaire des ResourceLoader.exists à chaque redraw.
 static var _cache: Dictionary = {}
 
 static func get_stage_texture(variety_id: String, stage: int) -> Texture2D:
 	if variety_id.is_empty() or stage < 1:
 		return null
-	var path := _PATH_FORMAT % [variety_id, stage]
-	if _cache.has(path):
-		return _cache[path]
-	var texture: Texture2D = load(path) if ResourceLoader.exists(path) else null
-	_cache[path] = texture
+	var key := "%s/%d" % [variety_id, stage]
+	if _cache.has(key):
+		return _cache[key]
+	var texture: Texture2D = null
+	for fmt in _PATH_FORMATS:
+		var path: String = fmt % [variety_id, stage]
+		if ResourceLoader.exists(path):
+			texture = load(path)
+			break
+	_cache[key] = texture
 	return texture
 
 ## Vrai si au moins un sprite existe pour cette variété (stade 1) — utile pour

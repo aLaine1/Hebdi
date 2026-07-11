@@ -60,6 +60,10 @@ assets/sprites/<variety_id>/stage_<n>.png
 Exemple pour le Coquelicot : `assets/sprites/flower_001/stage_1.png`,
 `.../stage_2.png`, `.../stage_3.png`.
 
+> L'app accepte aussi la variante **sans underscore** (`stage1.png`, `stage2.png`…)
+> si ton outil de génération nomme les fichiers ainsi — mais `stage_<n>.png` reste
+> la forme recommandée.
+
 ## 5. Lot pilote (à faire en premier — 23 images)
 
 | variety_id | Nom | Catégorie | Stades |
