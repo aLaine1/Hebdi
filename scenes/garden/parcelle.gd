@@ -71,7 +71,7 @@ func _refresh() -> void:
 	var max_stage: int = category_def.max_stage if category_def else 3
 
 	if category_def != null:
-		plant_sprite.set_plant(category_def.plant_kind, stage, max_stage)
+		plant_sprite.set_plant(state.get("variety_id", ""), category_def.plant_kind, stage, max_stage)
 
 	# Show, don't tell (même logique que le cadre doré de l'Herbier) : le
 	# bonus doré (engrais ou, pour un arbre, semaines consécutives) se voit

@@ -1,51 +1,77 @@
 class_name PlantPlaceholder
 extends Control
 
-## Rendu placeholder simple (formes procédurales, pas de sprite) en attendant
-## de vrais assets par variété : une tige qui grandit avec un "bourgeon" au
-## bout, coloré selon le stade et le type de plante. max_stage varie par
-## catégorie (3 pour fleurs/légumes, 4 pour les arbres).
+## Affiche la plante d'une variété à un stade donné : un vrai SPRITE s'il existe
+## (assets/sprites/<variety_id>/stage_<n>.png, via SpriteLibrary), sinon un repli
+## PROCÉDURAL doux et coloré. L'app reste jolie même sans aucun asset, et chaque
+## sprite déposé apparaît automatiquement (voir docs/sprite_spec.md).
 
-const STAGE_COLORS := {
-	CategoryDef.PlantKind.FLOWER: Color(0.93, 0.32, 0.55),
-	CategoryDef.PlantKind.TREE: Color(0.22, 0.5, 0.25),
-	CategoryDef.PlantKind.VEGETABLE: Color(0.95, 0.55, 0.15),
+const SOIL_COLOR := Color(0.42, 0.30, 0.20)
+## Couleur du stade final selon le type de plante (alignée sur la palette).
+const FINAL_COLORS := {
+	CategoryDef.PlantKind.FLOWER: Palette.SPORT,
+	CategoryDef.PlantKind.VEGETABLE: Palette.ACTIVITY,
+	CategoryDef.PlantKind.TREE: Palette.LESSON,
 }
-const GROWING_COLOR := Color(0.45, 0.72, 0.35)
-const SOIL_COLOR := Color(0.4, 0.28, 0.18)
+const LEAF_COLOR := Color(0.51, 0.78, 0.46)   # vert tendre des stades intermédiaires
+const STEM_COLOR := Color(0.46, 0.68, 0.38)
 
 var plant_kind: CategoryDef.PlantKind = CategoryDef.PlantKind.FLOWER
 var stage: int = 0
 var max_stage: int = 3
+var _texture: Texture2D = null
 
-func set_plant(new_kind: CategoryDef.PlantKind, new_stage: int, new_max_stage: int = 3) -> void:
+func set_plant(variety_id: String, new_kind: CategoryDef.PlantKind, new_stage: int, new_max_stage: int = 3) -> void:
 	plant_kind = new_kind
 	stage = new_stage
 	max_stage = max(new_max_stage, 1)
+	_texture = SpriteLibrary.get_stage_texture(variety_id, stage) if stage > 0 else null
 	queue_redraw()
 
 func _draw() -> void:
-	var w := size.x
-	var h := size.y
-	var soil_height := h * 0.12
-	draw_rect(Rect2(0, h - soil_height, w, soil_height), SOIL_COLOR)
-
+	_draw_soil()
 	if stage <= 0:
 		return
+	if _texture:
+		_draw_sprite()
+	else:
+		_draw_procedural()
 
-	var growth: float = float(stage) / float(max_stage)
-	var stem_height := h * 0.55 * growth
-	var stem_top := Vector2(w * 0.5, h - soil_height - stem_height)
-	var stem_bottom := Vector2(w * 0.5, h - soil_height)
-	draw_line(stem_bottom, stem_top, GROWING_COLOR, max(w * 0.03, 2.0))
+func _draw_soil() -> void:
+	var soil_h := size.y * 0.1
+	draw_rect(Rect2(0, size.y - soil_h, size.x, soil_h), SOIL_COLOR)
 
-	var head_radius: float = lerp(w * 0.08, w * 0.22, growth)
-	var head_color: Color = GROWING_COLOR if stage < max_stage else STAGE_COLORS.get(plant_kind, GROWING_COLOR)
-	draw_circle(stem_top, head_radius, head_color)
+## Sprite carré, ancré en bas-centre : sa base plonge légèrement dans la terre.
+func _draw_sprite() -> void:
+	var soil_h := size.y * 0.1
+	var side: float = min(size.x, size.y - soil_h * 0.5)
+	var pos := Vector2((size.x - side) * 0.5, (size.y - soil_h * 0.5) - side)
+	draw_texture_rect(_texture, Rect2(pos, Vector2(side, side)), false)
 
-	if stage >= max_stage and plant_kind == CategoryDef.PlantKind.FLOWER:
-		var petal_radius: float = head_radius * 0.55
+func _draw_procedural() -> void:
+	var w := size.x
+	var h := size.y
+	var soil_h := h * 0.1
+	var growth := float(stage) / float(max_stage)
+	var base := Vector2(w * 0.5, h - soil_h)
+	var top := base - Vector2(0, h * 0.5 * growth)
+
+	draw_line(base, top, STEM_COLOR, max(w * 0.035, 3.0))
+
+	var head_radius: float = lerp(w * 0.09, w * 0.24, growth)
+	var mature := stage >= max_stage
+	var head_color: Color = FINAL_COLORS.get(plant_kind, LEAF_COLOR) if mature else LEAF_COLOR
+
+	# ombre portée douce
+	draw_circle(top + Vector2(0, head_radius * 0.2), head_radius, Color(0.2, 0.16, 0.12, 0.1))
+
+	if mature and plant_kind == CategoryDef.PlantKind.FLOWER:
+		var petal_r := head_radius * 0.6
 		for i in 5:
 			var angle := TAU * i / 5.0
-			var offset := Vector2(cos(angle), sin(angle)) * head_radius * 0.9
-			draw_circle(stem_top + offset, petal_radius, head_color.lightened(0.15))
+			draw_circle(top + Vector2(cos(angle), sin(angle)) * head_radius * 0.95, petal_r, head_color)
+		draw_circle(top, head_radius * 0.55, head_color.darkened(0.14))  # cœur
+	else:
+		draw_circle(top, head_radius, head_color)
+		# reflet doux
+		draw_circle(top - Vector2(head_radius * 0.28, head_radius * 0.28), head_radius * 0.34, head_color.lightened(0.22))
