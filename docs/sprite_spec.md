@@ -116,3 +116,80 @@ scenery, pot, planter, frame, border, text, watermark, dark, scary, cluttered.*
 
 > Petites variations de cadrage acceptables : je peux appliquer une normalisation
 > légère à l'intégration si besoin (recadrage/rognage de la transparence).
+
+---
+
+## 8. Génération en batch (style verrouillé) — méthode recommandée
+
+Objectif : produire toutes les images en **une seule session** avec un style
+**identique** d'une image à l'autre. Principe : un **bloc de style figé** (le même
+mot pour mot partout) + une **image d'ancrage** réutilisée en référence + une
+**graine (seed) fixe**. Seul le sujet change d'une image à l'autre.
+
+### 8.1 Recette de cohérence
+1. **Génère d'abord l'image d'ancrage** : le stade final du Coquelicot
+   (`flower_001` / stade 3). Itère jusqu'à ce que le style te plaise — c'est lui
+   qui fixe la charte.
+2. **Verrouille la graine** utilisée pour cette image (seed), et **réutilise-la**
+   pour tout le batch (Midjourney `--seed`, SD/API `seed=…`, etc.).
+3. **Réutilise l'ancre comme référence de style** si l'outil le permet
+   (Midjourney `--sref <url>`, IP-Adapter, « in the exact same style as this
+   image », ControlNet reference…).
+4. Pour **chaque image** du manifeste : `BLOC DE STYLE` + `sujet` + `NÉGATIF`,
+   même seed, même référence. Ne change QUE le `sujet`.
+
+### 8.2 Bloc de style (à copier tel quel, en préfixe de chaque prompt)
+```
+Cute cozy flat illustration, soft rounded shapes, gentle pastel colors, soft even
+lighting, minimal soft outline, single plant centered and rooted at the bottom
+center, front view slightly from above, isolated on a fully transparent
+background, no ground, no pot, no shadow, no frame, no text, consistent mobile
+game asset style (Finch / Habits Garden), 512x512.
+```
+
+### 8.3 Prompt négatif (le même pour tout le batch)
+```
+photorealistic, harsh shadows, drop shadow, background, scenery, pot, planter,
+frame, border, text, watermark, dark, scary, cluttered, multiple plants
+```
+
+### 8.4 Manifeste des 23 images du pilote
+Prompt complet d'une ligne = **§8.2** + colonne *Sujet* + **§8.3**. Le fichier de
+sortie va dans `assets/sprites/<dossier>/stage_<n>.png`.
+
+| # | Fichier de sortie | Sujet (à insérer entre style et négatif) |
+|---|---|---|
+| 1 | `flower_001/stage_1.png` | a tiny red poppy (coquelicot) sprout, two small round green leaves, just emerging |
+| 2 | `flower_001/stage_2.png` | a young red poppy plant, one closed bud on a slender stem, a few leaves |
+| 3 | `flower_001/stage_3.png` | a fully bloomed red poppy flower, soft red petals, dark center, cheerful **(image d'ancrage)** |
+| 4 | `flower_002/stage_1.png` | a tiny tulip sprout, two small round green leaves, just emerging |
+| 5 | `flower_002/stage_2.png` | a young tulip plant, one closed bud on an upright stem, a couple of long leaves |
+| 6 | `flower_002/stage_3.png` | a fully bloomed pink tulip flower, soft rounded petals, cheerful |
+| 7 | `flower_003/stage_1.png` | a tiny buttercup (bouton d'or) sprout, two small round leaves, just emerging |
+| 8 | `flower_003/stage_2.png` | a young buttercup plant, a small closed bud on a thin stem, small leaves |
+| 9 | `flower_003/stage_3.png` | a fully bloomed bright yellow buttercup flower, soft glossy petals, cheerful |
+| 10 | `vegetable_001/stage_1.png` | a young carrot plant, small leafy green sprout, no root showing yet |
+| 11 | `vegetable_001/stage_2.png` | a ripe orange carrot with lush green leafy top, plump, ready to harvest |
+| 12 | `vegetable_002/stage_1.png` | a young tomato plant, small leafy green sprout, not yet fruiting |
+| 13 | `vegetable_002/stage_2.png` | a ripe tomato plant with plump red tomatoes and green leaves, ready to harvest |
+| 14 | `vegetable_003/stage_1.png` | a young zucchini (courgette) plant, small leafy green sprout, not yet fruiting |
+| 15 | `vegetable_003/stage_2.png` | a ripe green zucchini (courgette) with big leaves, plump, ready to harvest |
+| 16 | `tree_001/stage_1.png` | a tiny oak tree seedling, a sprout with two small leaves |
+| 17 | `tree_001/stage_2.png` | a small oak sapling shrub, a few branches and rounded leaves |
+| 18 | `tree_001/stage_3.png` | a young oak tree, rounded leafy green canopy, slender trunk |
+| 19 | `tree_001/stage_4.png` | a mature oak tree, full rounded leafy canopy, sturdy trunk, a few acorns |
+| 20 | `tree_002/stage_1.png` | a tiny cherry tree seedling, a sprout with two small leaves |
+| 21 | `tree_002/stage_2.png` | a small cherry tree sapling shrub, a few branches with small leaves |
+| 22 | `tree_002/stage_3.png` | a young cherry tree with a rounded canopy and a few pink blossoms, slender trunk |
+| 23 | `tree_002/stage_4.png` | a mature cherry tree in bloom, full canopy covered in soft pink blossoms, sturdy trunk |
+
+### 8.5 Après génération
+- Vérifie le **contrôle qualité §7** (fond transparent, cadrage, cohérence).
+- Dépose les fichiers dans `assets/sprites/<dossier>/stage_<n>.png`.
+- Les sprites apparaissent automatiquement dans l'app (aucun code à écrire) ; les
+  variétés sans image gardent le repli procédural.
+
+### 8.6 Catalogue complet (plus tard)
+Même méthode : garder **le même bloc de style, la même seed et la même image
+d'ancrage** que le pilote pour que les ~112 variétés restent cohérentes avec les 8
+premières. Je fournirai le manifeste étendu (id + noms) quand on y sera.
