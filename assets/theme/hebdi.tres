@@ -1,6 +1,12 @@
-[gd_resource type="Theme" load_steps=11 format=3]
+[gd_resource type="Theme" load_steps=13 format=3]
 
-[ext_resource type="FontFile" path="res://assets/fonts/Nunito.ttf" id="1_font"]
+[ext_resource type="FontFile" path="res://assets/fonts/Baloo2.ttf" id="1_font"]
+
+[sub_resource type="FontVariation" id="font_main"]
+base_font = ExtResource("1_font")
+variation_opentype = {
+"wght": 600
+}
 
 [sub_resource type="StyleBoxFlat" id="btn_normal"]
 content_margin_left = 22.0
@@ -85,6 +91,22 @@ shadow_color = Color(0.278, 0.239, 0.2, 0.12)
 shadow_size = 10
 shadow_offset = Vector2(0, -2)
 
+[sub_resource type="StyleBoxFlat" id="input_box"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(1.0, 0.992, 0.976, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.886, 0.851, 0.788, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
 [sub_resource type="StyleBoxFlat" id="tab_selected"]
 content_margin_left = 18.0
 content_margin_top = 9.0
@@ -106,7 +128,7 @@ corner_radius_top_left = 14
 corner_radius_top_right = 14
 
 [resource]
-default_font = ExtResource("1_font")
+default_font = SubResource("font_main")
 default_font_size = 19
 Button/colors/font_color = Color(1.0, 1.0, 1.0, 1)
 Button/colors/font_hover_color = Color(1.0, 1.0, 1.0, 1)
@@ -124,7 +146,7 @@ Panel/styles/panel = SubResource("card")
 NavBar/base_type = &"PanelContainer"
 NavBar/styles/panel = SubResource("nav_bar")
 NavButton/base_type = &"Button"
-NavButton/colors/font_color = Color(0.596, 0.545, 0.478, 1)
+NavButton/colors/font_color = Color(0.44, 0.4, 0.34, 1)
 NavButton/colors/font_hover_color = Color(0.451, 0.741, 0.471, 1)
 NavButton/colors/font_pressed_color = Color(0.361, 0.631, 0.38, 1)
 NavButton/font_sizes/font_size = 14
@@ -133,8 +155,18 @@ NavButton/styles/hover = SubResource("empty")
 NavButton/styles/pressed = SubResource("empty")
 NavButton/styles/focus = SubResource("empty")
 TabBar/colors/font_selected_color = Color(0.278, 0.239, 0.2, 1)
-TabBar/colors/font_unselected_color = Color(0.596, 0.545, 0.478, 1)
+TabBar/colors/font_unselected_color = Color(0.44, 0.4, 0.34, 1)
 TabBar/colors/font_hovered_color = Color(0.278, 0.239, 0.2, 1)
 TabBar/styles/tab_selected = SubResource("tab_selected")
 TabBar/styles/tab_unselected = SubResource("tab_unselected")
 TabBar/styles/tab_hovered = SubResource("tab_unselected")
+CheckButton/colors/font_color = Color(0.278, 0.239, 0.2, 1)
+CheckButton/colors/font_hover_color = Color(0.278, 0.239, 0.2, 1)
+CheckButton/colors/font_pressed_color = Color(0.278, 0.239, 0.2, 1)
+CheckButton/styles/normal = SubResource("empty")
+CheckButton/styles/hover = SubResource("empty")
+CheckButton/styles/pressed = SubResource("empty")
+CheckButton/styles/focus = SubResource("empty")
+LineEdit/colors/font_color = Color(0.278, 0.239, 0.2, 1)
+LineEdit/styles/normal = SubResource("input_box")
+LineEdit/styles/focus = SubResource("input_box")

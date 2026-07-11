@@ -14,7 +14,7 @@ const BORDER := Color(0.886, 0.851, 0.788)       # bordures douces
 
 # Texte (brun chaud plutôt que noir pur)
 const TEXT := Color(0.278, 0.239, 0.200)
-const TEXT_MUTED := Color(0.596, 0.545, 0.478)
+const TEXT_MUTED := Color(0.440, 0.400, 0.340)  # assombri pour rester lisible sur blanc/crème
 const ON_ACCENT := Color(1.0, 1.0, 1.0)          # texte sur bouton/accent coloré
 
 # Marque & états

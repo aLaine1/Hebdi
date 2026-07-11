@@ -134,7 +134,11 @@ func _apply_watering(category_id: String, state: Dictionary, category_def: Categ
 			state["complete_cycles_count"] += 1
 			_check_badge(category_id, state)
 	else:
-		state["fertilizer"] += 1  # surplus -> engrais (doc 3.2), cycle hebdo uniquement (voir _is_gilded)
+		# 1 bonus d'engrais MAXIMUM (la dorure est binaire) : impossible d'en
+		# cumuler plusieurs. Le bouton "Ajouter de l'engrais" se désactive aussi
+		# après ce bonus (voir parcelle.gd), mais on plafonne ici pour garantir
+		# la règle même en mode dev.
+		state["fertilizer"] = 1
 
 	# L'herbier se met à jour à chaque stade débloqué sans attendre la fin du
 	# cycle (une plante jamais arrosée, stade 0, ne compte pas comme

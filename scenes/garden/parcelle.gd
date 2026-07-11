@@ -85,9 +85,24 @@ func _refresh() -> void:
 		var dot: Control = progress_dots.get_child(i)
 		dot.modulate = lit_color if i < stage else DOT_EMPTY
 
-	# Le prochain arrosage donnera de l'engrais plutôt qu'un stade : le
-	# bouton l'annonce avant le clic.
-	water_button.text = "Ajouter de l'engrais" if stage >= max_stage else "Arroser"
+	# État du bouton d'arrosage :
+	#  - plante en cours -> "Arroser"
+	#  - plante complète non fertilisée (cycle hebdo) -> "Ajouter de l'engrais"
+	#    (un seul bonus possible)
+	#  - bonus déjà pris, ou arbre complété -> "Terminé" (désactivé) : plus rien
+	#    à faire ce cycle, impossible de cumuler l'engrais.
+	var is_complete: bool = stage >= max_stage
+	var can_fertilize: bool = is_complete and not is_fertilized \
+		and category_def != null and category_def.cycle_period == CategoryDef.CyclePeriod.WEEK
+	if can_fertilize:
+		water_button.text = "Ajouter de l'engrais"
+		water_button.disabled = false
+	elif is_complete:
+		water_button.text = "Terminé"
+		water_button.disabled = true
+	else:
+		water_button.text = "Arroser"
+		water_button.disabled = false
 
 	_update_dev_progress()
 
