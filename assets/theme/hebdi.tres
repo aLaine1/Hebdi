@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=9 format=3]
+[gd_resource type="Theme" load_steps=11 format=3]
 
 [ext_resource type="FontFile" path="res://assets/fonts/Nunito.ttf" id="1_font"]
 
@@ -85,6 +85,26 @@ shadow_color = Color(0.278, 0.239, 0.2, 0.12)
 shadow_size = 10
 shadow_offset = Vector2(0, -2)
 
+[sub_resource type="StyleBoxFlat" id="tab_selected"]
+content_margin_left = 18.0
+content_margin_top = 9.0
+content_margin_right = 18.0
+content_margin_bottom = 9.0
+bg_color = Color(1.0, 0.992, 0.976, 1)
+border_width_bottom = 3
+border_color = Color(0.451, 0.741, 0.471, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+
+[sub_resource type="StyleBoxFlat" id="tab_unselected"]
+content_margin_left = 18.0
+content_margin_top = 9.0
+content_margin_right = 18.0
+content_margin_bottom = 9.0
+bg_color = Color(0.929, 0.898, 0.839, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+
 [resource]
 default_font = ExtResource("1_font")
 default_font_size = 19
@@ -112,3 +132,9 @@ NavButton/styles/normal = SubResource("empty")
 NavButton/styles/hover = SubResource("empty")
 NavButton/styles/pressed = SubResource("empty")
 NavButton/styles/focus = SubResource("empty")
+TabBar/colors/font_selected_color = Color(0.278, 0.239, 0.2, 1)
+TabBar/colors/font_unselected_color = Color(0.596, 0.545, 0.478, 1)
+TabBar/colors/font_hovered_color = Color(0.278, 0.239, 0.2, 1)
+TabBar/styles/tab_selected = SubResource("tab_selected")
+TabBar/styles/tab_unselected = SubResource("tab_unselected")
+TabBar/styles/tab_hovered = SubResource("tab_unselected")

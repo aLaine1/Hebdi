@@ -7,10 +7,10 @@ extends RefCounted
 ## Dégradé rouge → orange/jaune → vert selon le taux de complétion
 ## (doc section 5 : 100% vert, X% dégradé jaune-orange, 0% rouge).
 
-const COLOR_EMPTY := Color(1, 1, 1, 0.08)  # semaine future / sans donnée
-const COLOR_RED := Color(0.82, 0.28, 0.28)
-const COLOR_ORANGE := Color(0.9, 0.65, 0.2)
-const COLOR_GREEN := Color(0.35, 0.75, 0.35)
+const COLOR_EMPTY := Color(0.91, 0.88, 0.82)  # taupe clair, visible sur le fond crème
+const COLOR_RED := Palette.HEAT_RED
+const COLOR_ORANGE := Palette.HEAT_ORANGE
+const COLOR_GREEN := Palette.HEAT_GREEN
 
 static func for_rate(rate: float) -> Color:
 	if rate <= 0.5:

@@ -3,8 +3,8 @@ extends Control
 ## Une parcelle affiche la plante de la semaine d'une catégorie et permet
 ## de l'arroser. category_id est fixé par instance dans Garden.tscn.
 
-const FERTILIZER_COLOR := Color(0.95, 0.8, 0.35)
-const DOT_SIZE := Vector2(12, 12)
+const DOT_SIZE := Vector2(14, 14)
+const DOT_EMPTY := Color(0.83, 0.80, 0.73)  # taupe clair, visible sur le fond crème
 
 @export var category_id: String = ""
 
@@ -77,13 +77,13 @@ func _refresh() -> void:
 	# bonus doré (engrais ou, pour un arbre, semaines consécutives) se voit
 	# tout de suite dans le Jardin, pas juste en fin de semaine dans l'Herbier.
 	fertilizer_particles.emitting = is_fertilized
-	# Les pastilles de pousse atteintes virent au doré quand la plante est
-	# fertilisée (même règle pour toutes les catégories : fleurs 3, fruits 2,
-	# arbre 4 — seul le nombre change).
-	var lit_color := FERTILIZER_COLOR if is_fertilized else Color.WHITE
+	# Pastilles atteintes : couleur d'accent de la catégorie (dorées si fertilisé) ;
+	# pastilles vides : taupe clair. Contrastées sur le fond crème clair (les
+	# anciennes teintes blanches étaient invisibles).
+	var lit_color := Palette.GOLD if is_fertilized else Palette.category_accent(category_id)
 	for i in progress_dots.get_child_count():
 		var dot: Control = progress_dots.get_child(i)
-		dot.modulate = lit_color if i < stage else Color(1, 1, 1, 0.3)
+		dot.modulate = lit_color if i < stage else DOT_EMPTY
 
 	# Le prochain arrosage donnera de l'engrais plutôt qu'un stade : le
 	# bouton l'annonce avant le clic.

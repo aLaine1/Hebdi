@@ -13,7 +13,9 @@ func set_entry(variety: PlantVarietyDef, entry: Dictionary) -> void:
 	var plant_kind: CategoryDef.PlantKind = category_def.plant_kind if category_def else CategoryDef.PlantKind.FLOWER
 	var max_stage: int = category_def.max_stage if category_def else 3
 	icon.set_plant(plant_kind, entry.get("stage", max_stage), max_stage)
+	icon.modulate = Color.WHITE
 	name_label.text = variety.display_name
+	name_label.modulate = Color.WHITE
 	modulate = Color.WHITE
 
 	# Show, don't tell : le cadre dit "complet" (argent) ou "stade secret 4 /
@@ -34,6 +36,11 @@ func set_locked(variety: PlantVarietyDef) -> void:
 	var plant_kind: CategoryDef.PlantKind = category_def.plant_kind if category_def else CategoryDef.PlantKind.FLOWER
 	var max_stage: int = category_def.max_stage if category_def else 3
 	icon.set_plant(plant_kind, 1, max_stage)
+	# Silhouette grisée (visible sur la carte claire) plutôt qu'un fondu quasi
+	# invisible : la case reste une carte normale, seuls la plante et le nom
+	# sont estompés en gris.
+	icon.modulate = Color(0.62, 0.60, 0.56, 0.9)
 	name_label.text = "???"
-	modulate = Color(1, 1, 1, 0.35)
+	name_label.modulate = Color(0.62, 0.60, 0.56)
+	modulate = Color.WHITE
 	remove_theme_stylebox_override("panel")
