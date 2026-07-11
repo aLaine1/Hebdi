@@ -290,8 +290,10 @@ canal, titre et icône.
 | Sauvegarde JSON avec migration de schéma | ✅ |
 | Mode développeur (pousse, complétion, badges, reset, **simulation de date**) | ✅ |
 | Notifications locales (rappel quotidien Android) | ✅ |
-| **Tests unitaires** (IsoWeek + rollover HabitService) | ✅ (runner headless `tests/`) |
-| **Assets graphiques par variété** | ⏳ **[À FAIRE]** (rendu procédural) |
+| **Tests unitaires** (IsoWeek + rollover + SpriteLibrary) | ✅ (runner headless `tests/`) |
+| Thème global cosy/clair (Baloo 2, palette, cartes) | ✅ |
+| Pipeline de sprites (SpriteLibrary + repli procédural) | ✅ (prêt ; images à produire) |
+| **Sprites par variété** (images) | ⏳ **[À FAIRE]** (voir `docs/sprite_spec.md`, repli procédural en attendant) |
 | **Contenu complet (~112 variétés)** | ⏳ **[À FAIRE]** (8 de démo) |
 | **Éditeur de récompenses in-app** | ⏳ **[À FAIRE]** |
 
