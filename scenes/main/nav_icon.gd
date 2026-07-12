@@ -9,7 +9,7 @@ extends Control
 
 enum Kind { GARDEN, TRACKER, HERBARIUM, SHOP, SETTINGS }
 
-const LINE_WIDTH := 2.2
+const LINE_WIDTH := 2.6
 
 @export var kind: Kind = Kind.GARDEN:
 	set(value):
