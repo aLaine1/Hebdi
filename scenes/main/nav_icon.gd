@@ -91,7 +91,10 @@ func _draw_herbarium(c: Vector2, s: float, color: Color) -> void:
 func _draw_shop(c: Vector2, s: float, color: Color) -> void:
 	var bag_w := s * 0.56
 	var bag_h := s * 0.46
-	var top := c.y - s * 0.06
+	# Décalé vers le haut (vs un simple c.y - 0.06s) pour que le milieu du sac
+	# (corps + anse) tombe au centre de l'icône, comme les autres — sinon le
+	# gros corps du sac pèse plus que sa petite anse et l'icône paraît "basse".
+	var top := c.y - s * 0.16
 	draw_rect(Rect2(c.x - bag_w * 0.5, top, bag_w, bag_h), color, false, LINE_WIDTH)
 	draw_arc(Vector2(c.x, top - s * 0.02), s * 0.16, PI, TAU, 24, color, LINE_WIDTH, true)
 
