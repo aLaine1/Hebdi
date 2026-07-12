@@ -20,9 +20,10 @@ var _dev_progress_label: Label
 func _ready() -> void:
 	EventBus.habit_completed.connect(_on_habit_completed)
 	EventBus.week_rolled_over.connect(_on_week_rolled_over)
-	# PlantSprite est étiré par le VBoxContainer parent pour matcher la
-	# largeur du bouton (ex. "Ajouter de l'engrais") : son centre réel n'est
-	# donc pas figé à (48, 48), il faut le suivre au runtime.
+	# PlantSprite a une taille fixe (voir Parcelle.tscn : shrink-center pour ne
+	# PAS suivre la largeur des boutons — sinon le bouton dev, plus large,
+	# agrandirait le sprite). On recentre les particules dès que sa taille est
+	# connue au premier layout.
 	plant_sprite.resized.connect(_center_fertilizer_particles)
 	_center_fertilizer_particles()
 	_build_progress_dots()

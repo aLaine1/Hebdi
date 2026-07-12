@@ -1,61 +1,70 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://d4mcloswckkn5"]
 
-[ext_resource type="Script" path="res://scenes/settings/settings.gd" id="1"]
+[ext_resource type="Script" uid="uid://cpfll2igx0hgx" path="res://scenes/settings/settings.gd" id="1"]
 
-[node name="Settings" type="VBoxContainer"]
+[node name="Settings" type="VBoxContainer" unique_id=1225930900]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 script = ExtResource("1")
 
-[node name="ReminderTimePicker" type="HBoxContainer" parent="."]
+[node name="ReminderTimePicker" type="HBoxContainer" parent="." unique_id=161661141]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="ReminderTimePicker"]
+[node name="Label" type="Label" parent="ReminderTimePicker" unique_id=907727276]
 layout_mode = 2
 text = "Rappel du soir :"
 
-[node name="HourSpin" type="SpinBox" parent="ReminderTimePicker"]
+[node name="HourSpin" type="SpinBox" parent="ReminderTimePicker" unique_id=1444929408]
 layout_mode = 2
 max_value = 23.0
 
-[node name="MinuteSpin" type="SpinBox" parent="ReminderTimePicker"]
+[node name="MinuteSpin" type="SpinBox" parent="ReminderTimePicker" unique_id=1877672772]
 layout_mode = 2
 max_value = 59.0
 
-[node name="RewardEditor" type="VBoxContainer" parent="."]
+[node name="RewardEditor" type="VBoxContainer" parent="." unique_id=1414479711]
 layout_mode = 2
 
-[node name="Placeholder" type="Label" parent="RewardEditor"]
+[node name="Placeholder" type="Label" parent="RewardEditor" unique_id=1980947150]
 layout_mode = 2
 text = "TODO: gestion des récompenses"
 
-[node name="DevTools" type="VBoxContainer" parent="."]
+[node name="DevTools" type="VBoxContainer" parent="." unique_id=1703481927]
 layout_mode = 2
 
-[node name="DevModeToggle" type="CheckButton" parent="DevTools"]
+[node name="DevModeToggle" type="CheckButton" parent="DevTools" unique_id=1213133191]
 layout_mode = 2
+theme_override_colors/font_focus_color = Color(0.2784314, 0.23921569, 0.2, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.2784314, 0.23921569, 0.2, 1)
+theme_override_colors/button_checked_color = Color(0.2784314, 0.23921569, 0.2, 1)
 text = "Mode développeur (arrosage sans limite)"
 
-[node name="AdvanceWeekButton" type="Button" parent="DevTools"]
-layout_mode = 2
+[node name="AdvanceWeekButton" type="Button" parent="DevTools" unique_id=1140742518]
 visible = false
+layout_mode = 2
 text = "Avancer la date simulée d'1 semaine"
+autowrap_mode = 2
 
-[node name="AdvanceMonthButton" type="Button" parent="DevTools"]
-layout_mode = 2
+[node name="AdvanceMonthButton" type="Button" parent="DevTools" unique_id=2018238951]
 visible = false
+layout_mode = 2
 text = "Avancer la date simulée d'1 mois"
+autowrap_mode = 2
 
-[node name="AdvanceCycleButton" type="Button" parent="DevTools"]
-layout_mode = 2
+[node name="AdvanceCycleButton" type="Button" parent="DevTools" unique_id=135138850]
 visible = false
+layout_mode = 2
 text = "Avancer le cycle (semaine/mois) — les 3 catégories"
+autowrap_mode = 2
 
-[node name="ResetButton" type="Button" parent="DevTools"]
-layout_mode = 2
+[node name="ResetButton" type="Button" parent="DevTools" unique_id=598910166]
 visible = false
+layout_mode = 2
 text = "Réinitialiser toute la progression"
+autowrap_mode = 2
 
 [connection signal="value_changed" from="ReminderTimePicker/HourSpin" to="." method="_on_hour_spin_value_changed"]
 [connection signal="value_changed" from="ReminderTimePicker/MinuteSpin" to="." method="_on_minute_spin_value_changed"]

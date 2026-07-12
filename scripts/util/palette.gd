@@ -24,9 +24,14 @@ const PRIMARY_LIGHT := Color(0.549, 0.808, 0.565)# état survolé
 const GOLD := Color(0.961, 0.761, 0.278)         # dorure / bonus / succès
 
 # Accents par catégorie
-const SPORT := Color(0.929, 0.451, 0.620)        # fleurs — rose
-const ACTIVITY := Color(0.980, 0.620, 0.349)     # fruits & légumes — corail
-const LESSON := Color(0.400, 0.702, 0.420)       # arbre — vert forêt
+const SPORT := Color(0.400, 0.702, 0.420)       
+const ACTIVITY := Color(0.400, 0.702, 0.420)      
+const LESSON := Color(0.400, 0.702, 0.420)     
+
+# Plateau de la plante (repli procédural ET sprites) : ovale aplati façon
+# terrain de combat plutôt qu'une bande de terre — voir plant_placeholder.gd.
+const PLATFORM_EDGE := Color(0.494, 0.612, 0.337)  # contour olive
+const PLATFORM_TOP := Color(0.729, 0.827, 0.549)   # dessus vert tendre
 
 # Heatmap (adouci — voir heatmap_colors.gd qui peut les réutiliser)
 const HEAT_EMPTY := Color(0.0, 0.0, 0.0, 0.06)

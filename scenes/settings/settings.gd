@@ -20,11 +20,6 @@ extends Control
 ]
 
 func _ready() -> void:
-	# set_value_no_signal : renseigner les champs ne doit PAS déclencher
-	# value_changed. Sinon, régler l'heure émet value_changed alors que les
-	# minutes valent encore 0 (renseignées juste après), ce qui sauvegarderait
-	# les minutes à 0 puis les relirait à 0 — le champ minutes se remettait à
-	# zéro à chaque ouverture de l'onglet.
 	hour_spin.set_value_no_signal(ReminderService.reminder_hour)
 	minute_spin.set_value_no_signal(ReminderService.reminder_minute)
 	dev_mode_toggle.button_pressed = HabitService.dev_mode
@@ -44,12 +39,6 @@ func _on_dev_mode_toggled(enabled: bool) -> void:
 	HabitService.dev_mode = enabled
 	_set_dev_buttons_visible(enabled)
 
-## Avance l'horloge SIMULÉE d'une semaine / d'un mois puis laisse le VRAI chemin
-## de rollover s'exécuter (check_week_rollover détecte le changement, comble le
-## heatmap des semaines intermédiaires, remplit l'herbier, décerne les badges des
-## cycles complétés) — ce que dev_advance_cycle court-circuite. Le décalage vit
-## dans IsoWeek.dev_offset_seconds (statique, non persisté : remis à zéro au
-## prochain lancement de l'app).
 func _on_advance_week_button_pressed() -> void:
 	IsoWeek.dev_offset_seconds += 7.0 * 86400.0
 	HabitService.check_week_rollover()
