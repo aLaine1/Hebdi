@@ -9,6 +9,17 @@ extends Control
 ## La plante repose sur un plateau ovale aplati (façon terrain de combat
 ## Pokémon) plutôt qu'une bande de terre : plus cosy, et un socle neutre qui met
 ## en valeur aussi bien les sprites transparents que le rendu procédural.
+##
+## Changement de stade = fondu enchaîné + léger rebond d'échelle (l'ancien
+## stade s'efface en rétrécissant un peu pendant que le nouveau apparaît en
+## grossissant, avec un petit "pop" au passage) plutôt qu'un remplacement
+## instantané. Pas un vrai morph géométrique : les stades ont des silhouettes
+## trop différentes (pousse à 2 feuilles vs fleur épanouie) pour qu'un
+## déplacement de pixels ait l'air naturel — le fondu+pop se lit comme une
+## transformation sans ce risque, et fonctionne aussi bien pour le rendu
+## procédural que pour un sprite.
+
+const TRANSITION_DURATION := 0.4
 
 ## Couleur du stade final selon le type de plante (alignée sur la palette).
 const FINAL_COLORS := {
@@ -24,26 +35,80 @@ var stage: int = 0
 var max_stage: int = 3
 var _texture: Texture2D = null
 
+## État précédent, gardé pour le fondu sortant pendant une transition.
+var _prev_texture: Texture2D = null
+var _prev_kind: CategoryDef.PlantKind = CategoryDef.PlantKind.FLOWER
+var _prev_stage: int = 0
+var _prev_max_stage: int = 3
+
+var _has_state: bool = false      # false avant le tout premier set_plant (pas de transition à jouer)
+var _transition_progress: float = 1.0  # 1.0 = pas de transition en cours
+var _tween: Tween
+
 func set_plant(variety_id: String, new_kind: CategoryDef.PlantKind, new_stage: int, new_max_stage: int = 3) -> void:
+	var new_max: int = max(new_max_stage, 1)
+	var new_texture: Texture2D = SpriteLibrary.get_stage_texture(variety_id, new_stage) if new_stage > 0 else null
+
+	# Première assignation (case fraîchement créée, ex. grille de l'Herbier) :
+	# affichage direct, jamais de fondu depuis un état par défaut arbitraire.
+	var stage_changed: bool = _has_state and (new_stage != stage or new_texture != _texture or new_kind != plant_kind)
+	if stage_changed:
+		_prev_texture = _texture
+		_prev_kind = plant_kind
+		_prev_stage = stage
+		_prev_max_stage = max_stage
+		_start_transition()
+
 	plant_kind = new_kind
 	stage = new_stage
-	max_stage = max(new_max_stage, 1)
-	_texture = SpriteLibrary.get_stage_texture(variety_id, stage) if stage > 0 else null
+	max_stage = new_max
+	_texture = new_texture
+	_has_state = true
+	queue_redraw()
+
+func _start_transition() -> void:
+	_transition_progress = 0.0
+	if _tween and _tween.is_valid():
+		_tween.kill()
+	_tween = create_tween()
+	_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_tween.tween_method(_set_transition_progress, 0.0, 1.0, TRANSITION_DURATION)
+
+func _set_transition_progress(p: float) -> void:
+	_transition_progress = p
 	queue_redraw()
 
 func _draw() -> void:
 	var radii := _platform_radii()
 	var center := Vector2(size.x * 0.5, size.y - radii.y - 2.0)
 	_draw_platform(center, radii)
-	if stage <= 0:
-		return
 	# La plante s'ancre légèrement au-dessus du centre du plateau : posée
 	# dessus plutôt qu'à cheval pile sur son milieu.
 	var anchor := center - Vector2(0, radii.y * 0.15)
-	if _texture:
-		_draw_sprite(anchor, radii)
+
+	if _transition_progress < 1.0:
+		if _prev_stage > 0:
+			var out_scale: float = lerp(1.0, 0.85, _transition_progress)
+			_draw_plant_state(_prev_texture, _prev_kind, _prev_stage, _prev_max_stage, anchor, radii, 1.0 - _transition_progress, out_scale)
+		if stage > 0:
+			# Léger dépassement (sin) au milieu du fondu : un petit "pop" plutôt
+			# qu'une simple croissance linéaire.
+			var pop: float = sin(_transition_progress * PI) * 0.06
+			var in_scale: float = lerp(0.85, 1.0, _transition_progress) + pop
+			_draw_plant_state(_texture, plant_kind, stage, max_stage, anchor, radii, _transition_progress, in_scale)
+	elif stage > 0:
+		_draw_plant_state(_texture, plant_kind, stage, max_stage, anchor, radii, 1.0, 1.0)
+
+## Dessine un état de plante (sprite ou procédural) mis à l'échelle autour de
+## `anchor` (le pied de la plante reste fixe pendant qu'elle grossit/rétrécit),
+## avec une opacité donnée pour le fondu.
+func _draw_plant_state(tex: Texture2D, kind: CategoryDef.PlantKind, stg: int, mx: int, anchor: Vector2, radii: Vector2, alpha: float, scale: float) -> void:
+	draw_set_transform(anchor * (1.0 - scale), 0.0, Vector2(scale, scale))
+	if tex:
+		_draw_sprite(tex, anchor, radii, alpha)
 	else:
-		_draw_procedural(anchor, radii)
+		_draw_procedural(kind, stg, mx, anchor, radii, alpha)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _platform_radii() -> Vector2:
 	var platform_w := size.x * 0.86
@@ -66,33 +131,36 @@ func _draw_ellipse(center: Vector2, radii: Vector2, color: Color, segments: int 
 
 ## Sprite carré, ancré en bas-centre sur le plateau : sa base plonge légèrement
 ## dedans pour paraître posée plutôt que flottante au-dessus.
-func _draw_sprite(anchor: Vector2, radii: Vector2) -> void:
+func _draw_sprite(tex: Texture2D, anchor: Vector2, radii: Vector2, alpha: float) -> void:
 	var side: float = min(size.x, size.y - radii.y)
 	var pos := Vector2((size.x - side) * 0.5, anchor.y - side + radii.y * 0.3)
-	draw_texture_rect(_texture, Rect2(pos, Vector2(side, side)), false)
+	draw_texture_rect(tex, Rect2(pos, Vector2(side, side)), false, Color(1, 1, 1, alpha))
 
-func _draw_procedural(anchor: Vector2, radii: Vector2) -> void:
+func _draw_procedural(kind: CategoryDef.PlantKind, stg: int, mx: int, anchor: Vector2, radii: Vector2, alpha: float) -> void:
 	var w := size.x
-	var growth := float(stage) / float(max_stage)
+	var growth := float(stg) / float(mx)
 	var base := anchor + Vector2(0, radii.y * 0.2)
 	var top := base - Vector2(0, size.y * 0.5 * growth)
 
-	draw_line(base, top, STEM_COLOR, max(w * 0.035, 3.0))
+	draw_line(base, top, _with_alpha(STEM_COLOR, alpha), max(w * 0.035, 3.0))
 
 	var head_radius: float = lerp(w * 0.09, w * 0.24, growth)
-	var mature := stage >= max_stage
-	var head_color: Color = FINAL_COLORS.get(plant_kind, LEAF_COLOR) if mature else LEAF_COLOR
+	var mature := stg >= mx
+	var head_color: Color = FINAL_COLORS.get(kind, LEAF_COLOR) if mature else LEAF_COLOR
 
 	# ombre portée douce
-	draw_circle(top + Vector2(0, head_radius * 0.2), head_radius, Color(0.2, 0.16, 0.12, 0.1))
+	draw_circle(top + Vector2(0, head_radius * 0.2), head_radius, _with_alpha(Color(0.2, 0.16, 0.12), alpha * 0.1))
 
-	if mature and plant_kind == CategoryDef.PlantKind.FLOWER:
+	if mature and kind == CategoryDef.PlantKind.FLOWER:
 		var petal_r := head_radius * 0.6
 		for i in 5:
 			var angle := TAU * i / 5.0
-			draw_circle(top + Vector2(cos(angle), sin(angle)) * head_radius * 0.95, petal_r, head_color)
-		draw_circle(top, head_radius * 0.55, head_color.darkened(0.14))  # cœur
+			draw_circle(top + Vector2(cos(angle), sin(angle)) * head_radius * 0.95, petal_r, _with_alpha(head_color, alpha))
+		draw_circle(top, head_radius * 0.55, _with_alpha(head_color.darkened(0.14), alpha))  # cœur
 	else:
-		draw_circle(top, head_radius, head_color)
+		draw_circle(top, head_radius, _with_alpha(head_color, alpha))
 		# reflet doux
-		draw_circle(top - Vector2(head_radius * 0.28, head_radius * 0.28), head_radius * 0.34, head_color.lightened(0.22))
+		draw_circle(top - Vector2(head_radius * 0.28, head_radius * 0.28), head_radius * 0.34, _with_alpha(head_color.lightened(0.22), alpha))
+
+func _with_alpha(c: Color, alpha: float) -> Color:
+	return Color(c.r, c.g, c.b, c.a * alpha)
