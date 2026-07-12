@@ -22,6 +22,10 @@ enum DragSource { NONE, TOUCH, MOUSE }
 
 const SETTLE_DELAY := 0.15
 const SNAP_DURATION := 0.2
+const DOT_SIZE := Vector2(9, 9)
+const DOT_RADIUS := 5
+const DOT_ACTIVE := Palette.PRIMARY
+const DOT_INACTIVE := Color(0.83, 0.80, 0.73)  # même taupe que les pastilles de progression (Parcelle)
 
 @onready var page_list: HBoxContainer = $PageList
 @onready var page_indicator: HBoxContainer = %PageIndicator
@@ -34,10 +38,11 @@ var _drag_start_scroll: float
 
 func _ready() -> void:
 	for i in page_list.get_child_count():
-		var dot := ColorRect.new()
-		dot.custom_minimum_size = Vector2(8, 8)
-		dot.color = Color.WHITE if i == 0 else Color(1, 1, 1, 0.3)
+		var dot := Panel.new()
+		dot.custom_minimum_size = DOT_SIZE
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		page_indicator.add_child(dot)
+		_style_dot(dot, i == 0)
 
 	_settle_timer = Timer.new()
 	_settle_timer.wait_time = SETTLE_DELAY
@@ -110,5 +115,17 @@ func _update_indicator_for_value(value: float) -> void:
 		return
 	var active_index := int(round(value / size.x))
 	for i in page_indicator.get_child_count():
-		var dot: ColorRect = page_indicator.get_child(i)
-		dot.color = Color.WHITE if i == active_index else Color(1, 1, 1, 0.3)
+		_style_dot(page_indicator.get_child(i), i == active_index)
+
+## Pastille ronde (Panel + StyleBoxFlat à coins arrondis — un ColorRect ne
+## peut pas être arrondi). Un nouveau stylebox à chaque appel plutôt qu'une
+## instance partagée mutée en place, pour ne jamais teinter deux pastilles à
+## la fois par erreur.
+func _style_dot(dot: Panel, active: bool) -> void:
+	var style := StyleBoxFlat.new()
+	style.bg_color = DOT_ACTIVE if active else DOT_INACTIVE
+	style.corner_radius_top_left = DOT_RADIUS
+	style.corner_radius_top_right = DOT_RADIUS
+	style.corner_radius_bottom_left = DOT_RADIUS
+	style.corner_radius_bottom_right = DOT_RADIUS
+	dot.add_theme_stylebox_override("panel", style)

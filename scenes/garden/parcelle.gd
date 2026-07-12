@@ -16,6 +16,7 @@ const DOT_EMPTY := Color(0.83, 0.80, 0.73)  # taupe clair, visible sur le fond c
 # Construits au runtime, seulement en mode développeur (voir _build_dev_tools).
 var _dev_complete_button: Button
 var _dev_progress_label: Label
+var _water_button_tween: Tween
 
 func _ready() -> void:
 	EventBus.habit_completed.connect(_on_habit_completed)
@@ -26,12 +27,31 @@ func _ready() -> void:
 	# connue au premier layout.
 	plant_sprite.resized.connect(_center_fertilizer_particles)
 	_center_fertilizer_particles()
+	# Le bouton change de texte ("Arroser" / "Ajouter de l'engrais" / "Terminé"),
+	# donc sa largeur bouge : on garde le pivot du rebond centré à chaque resize,
+	# sinon la mise à l'échelle parting d'un coin plutôt que du milieu.
+	water_button.resized.connect(_center_water_button_pivot)
+	_center_water_button_pivot()
 	_build_progress_dots()
 	_build_dev_tools()
 	_refresh()
 
 func _center_fertilizer_particles() -> void:
 	fertilizer_particles.position = plant_sprite.size / 2
+
+func _center_water_button_pivot() -> void:
+	water_button.pivot_offset = water_button.size / 2
+
+## Petit rebond (creux puis retour avec léger dépassement) au clic, pour un
+## bouton qui donne une sensation "vivante" plutôt qu'un simple changement
+## d'état instantané.
+func _bounce_water_button() -> void:
+	if _water_button_tween and _water_button_tween.is_valid():
+		_water_button_tween.kill()
+	water_button.scale = Vector2(0.92, 0.92)
+	_water_button_tween = create_tween()
+	_water_button_tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_water_button_tween.tween_property(water_button, "scale", Vector2.ONE, 0.28)
 
 ## Le nombre de pastilles suit max_stage de la catégorie (3 pour fleurs/
 ## légumes, 4 pour les arbres) — construites au runtime plutôt que figées
@@ -48,6 +68,7 @@ func _build_progress_dots() -> void:
 		progress_dots.add_child(dot)
 
 func _on_water_button_pressed() -> void:
+	_bounce_water_button()
 	if HabitService.dev_mode:
 		HabitService.dev_force_water(category_id)
 	else:
