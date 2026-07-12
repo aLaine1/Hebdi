@@ -28,18 +28,23 @@ func _refresh() -> void:
 	for child in grid.get_children():
 		child.queue_free()
 
-	var obtained_by_variety: Dictionary = {}
+	# Le nom/sprite ne se révèle qu'à la complétion (stade final atteint : 3/3
+	# fleur, 2/2 fruit/légume, 4/4 arbre), pas dès la première rencontre — une
+	# plante encore incomplète reste "???", comme jamais rencontrée. La donnée
+	# de progression (habit_service.gd) garde quand même son entrée en interne
+	# pour ne jamais régresser une fois la variété complétée.
+	var revealed_by_variety: Dictionary = {}
 	for entry in SaveManager.data["herbarium"]:
-		if entry["category_id"] == _current_category_id:
-			obtained_by_variety[entry["variety_id"]] = entry
+		if entry["category_id"] == _current_category_id and entry["status"] == "complete":
+			revealed_by_variety[entry["variety_id"]] = entry
 
 	var varieties: Array[PlantVarietyDef] = ContentDB.variety_database.get_by_category(_current_category_id)
-	counter_label.text = "%d / %d" % [obtained_by_variety.size(), varieties.size()]
+	counter_label.text = "%d / %d" % [revealed_by_variety.size(), varieties.size()]
 
 	for variety in varieties:
 		var cell: PanelContainer = HERBARIUM_CELL.instantiate()
 		grid.add_child(cell)
-		if obtained_by_variety.has(variety.id):
-			cell.set_entry(variety, obtained_by_variety[variety.id])
+		if revealed_by_variety.has(variety.id):
+			cell.set_entry(variety, revealed_by_variety[variety.id])
 		else:
 			cell.set_locked(variety)

@@ -171,11 +171,15 @@ est colorée selon le taux de complétion et affiche le compte brut `X/Y`.
   collection.
 - Compteur `X / Total` par catégorie.
 - Chaque case part **verrouillée** (silhouette générique, nom masqué « ??? »,
-  façon Pokédex) et se débloque dès qu'une entrée d'herbier existe pour cette
-  variété.
-- Une case débloquée affiche le nom, le meilleur stade atteint, et un **cadre** :
+  façon Pokédex) et ne se révèle qu'à la **complétion** de la variété (stade
+  final atteint : 3/3 fleur, 2/2 fruit/légume, 4/4 arbre) — pas dès la première
+  rencontre. Une plante en cours (stade partiel) reste « ??? », même si elle a
+  déjà une entrée d'herbier en interne (voir §3.3 : cette entrée sert à ne
+  jamais perdre le meilleur stade atteint, pas à révéler prématurément).
+- Une case révélée affiche le nom, le meilleur stade atteint, et un **cadre** :
   argent (complet) ou **or** (complet + doré). Redécouvrir une variété met à jour
-  son meilleur stade sans jamais régresser ni dupliquer l'entrée.
+  son meilleur stade sans jamais régresser ni dupliquer l'entrée. Le compteur
+  `X / Total` ne compte que les variétés révélées (complétées).
 
 > **Évolution vs design initial.** Pas de filtres séparés (obtenus / manquants /
 > rares) : l'état visuel de chaque case (verrouillée / argent / or) porte déjà
