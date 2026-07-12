@@ -2,8 +2,10 @@ extends Control
 
 ## Onglet Herbier : une grille par catégorie, avec TOUTES les variétés de la
 ## collection (doc section 6). Chaque case part verrouillée (silhouette) et
-## se débloque dès qu'une entrée d'herbier existe pour cette variété — pas
-## de filtres séparés, l'état de chaque case raconte déjà tout.
+## son sprite se met à jour dès qu'une entrée d'herbier existe pour cette
+## variété (progression en direct) ; le nom, lui, reste masqué "???" jusqu'à
+## la complétion (voir herbarium_cell.gd) — pas de filtres séparés, l'état de
+## chaque case raconte déjà tout.
 
 const HERBARIUM_CELL := preload("res://scenes/herbarium/HerbariumCell.tscn")
 
@@ -28,23 +30,28 @@ func _refresh() -> void:
 	for child in grid.get_children():
 		child.queue_free()
 
-	# Le nom/sprite ne se révèle qu'à la complétion (stade final atteint : 3/3
-	# fleur, 2/2 fruit/légume, 4/4 arbre), pas dès la première rencontre — une
-	# plante encore incomplète reste "???", comme jamais rencontrée. La donnée
-	# de progression (habit_service.gd) garde quand même son entrée en interne
-	# pour ne jamais régresser une fois la variété complétée.
-	var revealed_by_variety: Dictionary = {}
+	# Une variété rencontrée (stade > 0) affiche déjà son entrée : le SPRITE
+	# suit la progression en direct (herbarium_cell.set_entry met à jour l'icône
+	# à chaque nouveau stade), mais le NOM reste masqué "???" tant que le stade
+	# final n'est pas atteint (herbarium_cell décide ça lui-même via
+	# entry["status"]). Seule une variété jamais rencontrée (stade 0, pas
+	# d'entrée du tout) affiche la silhouette générique verrouillée.
+	var entry_by_variety: Dictionary = {}
+	var completed_count := 0
 	for entry in SaveManager.data["herbarium"]:
-		if entry["category_id"] == _current_category_id and entry["status"] == "complete":
-			revealed_by_variety[entry["variety_id"]] = entry
+		if entry["category_id"] != _current_category_id:
+			continue
+		entry_by_variety[entry["variety_id"]] = entry
+		if entry["status"] == "complete":
+			completed_count += 1
 
 	var varieties: Array[PlantVarietyDef] = ContentDB.variety_database.get_by_category(_current_category_id)
-	counter_label.text = "%d / %d" % [revealed_by_variety.size(), varieties.size()]
+	counter_label.text = "%d / %d" % [completed_count, varieties.size()]
 
 	for variety in varieties:
 		var cell: PanelContainer = HERBARIUM_CELL.instantiate()
 		grid.add_child(cell)
-		if revealed_by_variety.has(variety.id):
-			cell.set_entry(variety, revealed_by_variety[variety.id])
+		if entry_by_variety.has(variety.id):
+			cell.set_entry(variety, entry_by_variety[variety.id])
 		else:
 			cell.set_locked(variety)
