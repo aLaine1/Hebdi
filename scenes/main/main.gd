@@ -12,12 +12,15 @@ const TABS := {
 }
 
 @onready var view_container: Control = $ViewContainer
-@onready var _nav_buttons: Dictionary = {
-	"garden": $NavBar/Buttons/GardenButton,
-	"tracker": $NavBar/Buttons/TrackerButton,
-	"herbarium": $NavBar/Buttons/HerbariumButton,
-	"shop": $NavBar/Buttons/ShopButton,
-	"settings": $NavBar/Buttons/SettingsButton,
+## Nav en icônes seules (pas de texte, pour rester lisible à petite taille sur
+## téléphone — voir nav_icon.gd) : l'onglet actif se marque en teintant l'icône,
+## pas en changeant une couleur de police.
+@onready var _nav_icons: Dictionary = {
+	"garden": $NavBar/Buttons/GardenButton/Icon,
+	"tracker": $NavBar/Buttons/TrackerButton/Icon,
+	"herbarium": $NavBar/Buttons/HerbariumButton/Icon,
+	"shop": $NavBar/Buttons/ShopButton/Icon,
+	"settings": $NavBar/Buttons/SettingsButton/Icon,
 }
 
 var _current_view: Node
@@ -48,12 +51,8 @@ func _show_tab(tab_id: String) -> void:
 	view_container.add_child(_current_view)
 	_highlight_active_tab(tab_id)
 
-## Onglet actif = texte en couleur de marque ; les autres reprennent la couleur
-## de la variation NavButton (gris doux du thème).
+## Onglet actif = icône en couleur de marque ; les autres restent en gris doux.
 func _highlight_active_tab(tab_id: String) -> void:
-	for id in _nav_buttons:
-		var button: Button = _nav_buttons[id]
-		if id == tab_id:
-			button.add_theme_color_override("font_color", Palette.PRIMARY)
-		else:
-			button.remove_theme_color_override("font_color")
+	for id in _nav_icons:
+		var icon: CanvasItem = _nav_icons[id]
+		icon.modulate = Palette.PRIMARY if id == tab_id else Palette.TEXT_MUTED
