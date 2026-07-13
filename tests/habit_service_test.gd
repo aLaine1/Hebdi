@@ -58,6 +58,18 @@ func test_backfill_records_skipped_weeks() -> void:
 			all_zero = false
 	is_true(all_zero, "semaines non complétées -> 0/3")
 
+func test_has_watered_current_period() -> void:
+	_fresh(2026, 1, 5)
+	HabitService.check_week_rollover()
+	is_true(not HabitService.has_watered_current_period("sport"), "pas encore arrosé -> false")
+	HabitService.complete_today("sport")
+	is_true(HabitService.has_watered_current_period("sport"), "arrosé aujourd'hui -> true")
+	is_true(_state("sport")["stage"] == 1, "un seul arrosage compté malgré un 2e appel silencieux")
+	HabitService.complete_today("sport")  # no-op : période déjà arrosée aujourd'hui
+	is_true(_state("sport")["stage"] == 1, "complete_today() re-appelé le même jour -> no-op")
+	IsoWeek._set_fixed_now(2026, 1, 6)  # jour suivant -> nouvelle sous-période (cycle hebdo = quotidien)
+	is_true(not HabitService.has_watered_current_period("sport"), "nouveau jour -> de nouveau arrosable")
+
 func test_incomplete_cycle_not_credited() -> void:
 	_fresh(2026, 1, 5)
 	HabitService.check_week_rollover()

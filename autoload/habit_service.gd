@@ -119,6 +119,17 @@ func is_gilded(category_id: String) -> bool:
 		return false
 	return _is_gilded(state, ContentDB.get_category(category_id))
 
+## Vrai si la période courante (aujourd'hui pour un cycle hebdo, cette semaine
+## pour un cycle mensuel) a déjà reçu son arrosage — un complete_today() serait
+## un no-op silencieux. Sert à l'UI (parcelle.gd) pour désactiver visuellement
+## le bouton "Arroser" plutôt que de laisser un clic sans aucun effet visible.
+func has_watered_current_period(category_id: String) -> bool:
+	var state: Dictionary = SaveManager.data["categories"].get(category_id, {})
+	if state.is_empty():
+		return false
+	var category_def: CategoryDef = ContentDB.get_category(category_id)
+	return state["periods_watered"].has(_current_sub_period_id(category_def))
+
 func _apply_watering(category_id: String, state: Dictionary, category_def: CategoryDef, period_id: String) -> void:
 	state["periods_watered"].append(period_id)
 

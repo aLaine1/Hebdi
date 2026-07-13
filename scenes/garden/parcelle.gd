@@ -113,18 +113,24 @@ func _refresh() -> void:
 	#    (un seul bonus possible)
 	#  - bonus déjà pris, ou arbre complété -> "Terminé" (désactivé) : plus rien
 	#    à faire ce cycle, impossible de cumuler l'engrais.
+	# Dans les deux premiers cas, la période courante (jour ou semaine selon le
+	# cycle) peut déjà avoir reçu son arrosage : complete_today() serait alors
+	# un no-op silencieux, donc le bouton se désactive visuellement plutôt que
+	# de rester cliquable sans aucun effet. Le mode dev contourne toujours
+	# cette limite (dev_force_water), le bouton y reste donc actif.
 	var is_complete: bool = stage >= max_stage
 	var can_fertilize: bool = is_complete and not is_fertilized \
 		and category_def != null and category_def.cycle_period == CategoryDef.CyclePeriod.WEEK
+	var already_watered: bool = not HabitService.dev_mode and HabitService.has_watered_current_period(category_id)
 	if can_fertilize:
 		water_button.text = "Ajouter de l'engrais"
-		water_button.disabled = false
+		water_button.disabled = already_watered
 	elif is_complete:
 		water_button.text = "Terminé"
 		water_button.disabled = true
 	else:
 		water_button.text = "Arroser"
-		water_button.disabled = false
+		water_button.disabled = already_watered
 
 	_update_dev_progress()
 
