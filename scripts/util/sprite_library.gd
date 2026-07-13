@@ -47,6 +47,25 @@ static func get_stage_texture(variety_id: String, stage: int) -> Texture2D:
 static func has_sprites(variety_id: String) -> bool:
 	return get_stage_texture(variety_id, 1) != null
 
+## Large marge sur le catalogue prévu (~50 fleurs/fruits-légumes, ~12 arbres —
+## voir docs/sprite_spec.md) : sonder jusqu'à 200 id par préfixe coûte quelques
+## ResourceLoader.exists() de plus au démarrage, largement absorbé par le cache.
+const _MAX_VARIETIES_PROBED := 200
+
+## Découvre les variety_id existants pour un préfixe ("flower", "vegetable",
+## "tree") en sondant assets/sprites/<prefix>_001, _002, ... par
+## ResourceLoader.exists (pas de scan de dossier, cf. note en tête de fichier —
+## DirAccess.list_dir_begin() ne fonctionne pas de façon fiable sur Android).
+## Permet d'ajouter une variété en déposant simplement son dossier de sprites,
+## sans .tres à créer ni manifeste à mettre à jour — voir ContentDB.
+static func discover_variety_ids(prefix: String) -> Array[String]:
+	var ids: Array[String] = []
+	for i in range(1, _MAX_VARIETIES_PROBED + 1):
+		var id := "%s_%03d" % [prefix, i]
+		if has_sprites(id):
+			ids.append(id)
+	return ids
+
 ## Nom affiché de la variété, lu par convention dans
 ## assets/sprites/<variety_id>/name.txt (une ligne de texte). Évite de retaper
 ## le nom à la main dans chaque PlantVarietyDef.tres : il vit au même endroit

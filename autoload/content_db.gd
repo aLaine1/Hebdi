@@ -3,10 +3,13 @@ extends Node
 ## Charge le contenu "authored" (catégories, variétés, récompenses, badges)
 ## une fois au démarrage et l'expose en lecture au reste du jeu.
 ##
-## Chemins listés en dur plutôt que scannés via DirAccess.list_dir_begin() :
-## le scan de dossier ne fonctionne pas de façon fiable sur un build exporté
-## (testé sur Android : renvoie une liste vide, `categories` reste vide et
-## tout ce qui en dépend plante silencieusement).
+## Catégories/récompenses/badges : chemins listés en dur plutôt que scannés via
+## DirAccess.list_dir_begin() — le scan de dossier ne fonctionne pas de façon
+## fiable sur un build exporté (testé sur Android : renvoie une liste vide,
+## `categories` reste vide et tout ce qui en dépend plante silencieusement).
+##
+## Variétés : pas de manifeste à jour à la main, voir _discover_varieties()
+## (sondage par ResourceLoader.exists, fiable sur Android lui — cf. SpriteLibrary).
 
 ## Ordre d'affichage voulu partout (parcelles, onglets Herbier, colonnes Suivi) :
 ## Sport, Activité, Leçon. Les parcelles du Jardin suivent le même ordre dans
@@ -16,7 +19,6 @@ const CATEGORY_PATHS: Array[String] = [
 	"res://data/categories/activity.tres",
 	"res://data/categories/lesson.tres",
 ]
-const VARIETY_DATABASE_PATH := "res://data/varieties_database.tres"
 const REWARD_PATHS: Array[String] = [
 	"res://data/rewards/petit_plaisir.tres",
 	"res://data/rewards/moyen_plaisir.tres",
@@ -38,7 +40,7 @@ func _ready() -> void:
 		var def: CategoryDef = load(path)
 		categories[def.id] = def
 
-	variety_database = load(VARIETY_DATABASE_PATH) if ResourceLoader.exists(VARIETY_DATABASE_PATH) else VarietyDatabase.new()
+	variety_database = _discover_varieties()
 
 	for path in REWARD_PATHS:
 		var def: RewardDef = load(path)
@@ -47,6 +49,23 @@ func _ready() -> void:
 	for path in BADGE_PATHS:
 		var def: BadgeDef = load(path)
 		badges[def.id] = def
+
+## Construit le catalogue de variétés en sondant assets/sprites/ (voir
+## SpriteLibrary.discover_variety_ids) plutôt qu'en chargeant un manifeste
+## .tres entretenu à la main : déposer un nouveau dossier de sprites (+
+## name.txt) suffit à faire apparaître la variété dans le jeu.
+func _discover_varieties() -> VarietyDatabase:
+	var db := VarietyDatabase.new()
+	for category_def: CategoryDef in categories.values():
+		var prefix: String = category_def.sprite_prefix()
+		if prefix.is_empty():
+			continue
+		for variety_id in SpriteLibrary.discover_variety_ids(prefix):
+			var variety := PlantVarietyDef.new()
+			variety.id = variety_id
+			variety.category_id = category_def.id
+			db.varieties.append(variety)
+	return db
 
 func get_category(id: String) -> CategoryDef:
 	return categories.get(id)

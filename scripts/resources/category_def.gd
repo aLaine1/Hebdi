@@ -19,3 +19,17 @@ enum CyclePeriod { WEEK, MONTH }
 ## au-delà de ce cap donnent de l'engrais, qui dore les pastilles de pousse.
 @export var max_stage: int = 3
 @export var icon: Texture2D
+
+## Préfixe de dossier sous assets/sprites/ pour ce plant_kind (voir
+## SpriteLibrary.discover_variety_ids) — un seul PlantKind par catégorie dans
+## Hebdi (Sport→fleurs, Activité→fruits/légumes, Leçon→arbres), donc la
+## correspondance est fixe plutôt qu'un champ de plus à remplir par catégorie.
+func sprite_prefix() -> String:
+	match plant_kind:
+		PlantKind.FLOWER:
+			return "flower"
+		PlantKind.TREE:
+			return "tree"
+		PlantKind.VEGETABLE:
+			return "vegetable"
+	return ""
