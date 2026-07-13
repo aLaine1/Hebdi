@@ -30,8 +30,8 @@ script = ExtResource("1")
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_top = 28.0
 offset_left = 24.0
+offset_top = 44.0
 offset_right = -24.0
 grow_horizontal = 2
 mouse_filter = 2
@@ -39,13 +39,13 @@ theme_override_constants/separation = 2
 
 [node name="Kicker" type="Label" parent="CategoryPrompt" unique_id=2103998448]
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 17
 horizontal_alignment = 1
 
 [node name="Prompt" type="Label" parent="CategoryPrompt" unique_id=2103998449]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.44, 0.4, 0.34, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 16
 horizontal_alignment = 1
 autowrap_mode = 2
 
