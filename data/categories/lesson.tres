@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = "lesson"
 display_name = "Leçon"
+garden_prompt = "Une leçon apprise arrose cet arbre."
 plant_kind = 1
 cycle_period = 1
 target_frequency = 1

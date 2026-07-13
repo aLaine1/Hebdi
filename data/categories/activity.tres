@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = "activity"
 display_name = "Activité"
+garden_prompt = "Un moment de loisir arrose ce potager."
 plant_kind = 2
 target_frequency = 2
 max_stage = 2

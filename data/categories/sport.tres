@@ -6,5 +6,6 @@
 script = ExtResource("1")
 id = "sport"
 display_name = "Sport"
+garden_prompt = "Une séance de sport arrose cette fleur."
 plant_kind = 0
 target_frequency = 3

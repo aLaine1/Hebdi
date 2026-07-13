@@ -6,6 +6,10 @@ enum CyclePeriod { WEEK, MONTH }
 
 @export var id: String = ""
 @export var display_name: String = ""
+## Phrase courte affichée en haut du Jardin, au-dessus de la parcelle : rappelle
+## quelle habitude fait grandir CETTE plante précisément (aucune parcelle ne
+## dit sinon explicitement à quelle catégorie elle correspond).
+@export var garden_prompt: String = ""
 @export var plant_kind: PlantKind = PlantKind.FLOWER
 ## Durée d'un cycle de plante : une semaine pour fleurs/légumes, un mois pour
 ## les arbres (doc 4.1 : "1 par mois, plus lent... 1 session par semaine").

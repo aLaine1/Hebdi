@@ -12,6 +12,8 @@ const DOT_EMPTY := Color(0.83, 0.80, 0.73)  # taupe clair, visible sur le fond c
 @onready var fertilizer_particles: GPUParticles2D = $Center/Content/PlantSprite/FertilizerParticles
 @onready var progress_dots: HBoxContainer = $Center/Content/ProgressDots
 @onready var water_button: Button = $Center/Content/WaterButton
+@onready var kicker_label: Label = $CategoryPrompt/Kicker
+@onready var prompt_label: Label = $CategoryPrompt/Prompt
 
 # Construits au runtime, seulement en mode développeur (voir _build_dev_tools).
 var _dev_complete_button: Button
@@ -33,6 +35,7 @@ func _ready() -> void:
 	water_button.resized.connect(_center_water_button_pivot)
 	_center_water_button_pivot()
 	_build_progress_dots()
+	_build_category_prompt()
 	_build_dev_tools()
 	_refresh()
 
@@ -66,6 +69,19 @@ func _build_progress_dots() -> void:
 		dot.custom_minimum_size = DOT_SIZE
 		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		progress_dots.add_child(dot)
+
+## Rien n'indique ailleurs à quelle habitude correspond cette parcelle (3
+## parcelles identiques visuellement) : un petit rappel en haut d'écran, dans
+## la couleur d'accent de la catégorie, plutôt qu'un simple titre technique.
+## Statique pour la durée de vie de la parcelle (category_id ne change pas
+## après l'instanciation) : posé une fois en _ready, pas dans _refresh.
+func _build_category_prompt() -> void:
+	var category_def: CategoryDef = ContentDB.get_category(category_id)
+	if category_def == null:
+		return
+	kicker_label.text = category_def.display_name
+	kicker_label.add_theme_color_override("font_color", Palette.category_accent(category_id))
+	prompt_label.text = category_def.garden_prompt
 
 func _on_water_button_pressed() -> void:
 	_bounce_water_button()
