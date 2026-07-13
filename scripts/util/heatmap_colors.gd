@@ -7,7 +7,6 @@ extends RefCounted
 ## Dégradé rouge → orange/jaune → vert selon le taux de complétion
 ## (doc section 5 : 100% vert, X% dégradé jaune-orange, 0% rouge).
 
-const COLOR_EMPTY := Color(0.91, 0.88, 0.82)  # taupe clair, visible sur le fond crème
 const COLOR_RED := Palette.HEAT_RED
 const COLOR_ORANGE := Palette.HEAT_ORANGE
 const COLOR_GREEN := Palette.HEAT_GREEN

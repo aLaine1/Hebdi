@@ -53,9 +53,23 @@ func _add_data_cell(category_id: String, week_id: String) -> void:
 	var entry: Dictionary = _find_history_entry(category_id, week_id)
 	var label := _add_label("", DATA_COLUMN_WIDTH, 15)
 
+	# Coins arrondis partout (cartes/boutons/onglets le sont déjà ailleurs dans
+	# l'appli) : des carrés à angles droits détonnaient dans la charte "doux &
+	# cosy". Une case vide devient une carte "en attente" (fond clair + liseré,
+	# comme input_box/card dans le thème) plutôt qu'un bloc taupe uni plein,
+	# pour se lire comme une case pas encore remplie et non comme une donnée.
 	var style := StyleBoxFlat.new()
+	style.corner_radius_top_left = 8
+	style.corner_radius_top_right = 8
+	style.corner_radius_bottom_right = 8
+	style.corner_radius_bottom_left = 8
 	if entry.is_empty():
-		style.bg_color = HeatmapColors.COLOR_EMPTY
+		style.bg_color = Palette.SURFACE
+		style.border_width_left = 1
+		style.border_width_top = 1
+		style.border_width_right = 1
+		style.border_width_bottom = 1
+		style.border_color = Palette.BORDER
 	else:
 		style.bg_color = HeatmapColors.for_rate(entry["completion_rate"])
 		label.text = "%d/%d" % [entry.get("completions", 0), entry.get("target", 1)]
