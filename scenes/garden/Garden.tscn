@@ -1,33 +1,13 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=2 format=3]
 
 [ext_resource type="Script" uid="uid://d2fjs4eeuga3o" path="res://scenes/garden/garden.gd" id="1"]
 [ext_resource type="PackedScene" uid="uid://d1q58kspas73d" path="res://scenes/garden/Parcelle.tscn" id="2"]
-
-[sub_resource type="Gradient" id="garden_bg_gradient"]
-offsets = PackedFloat32Array(0, 1)
-colors = PackedColorArray(0.98, 0.96, 0.918, 1, 0.929, 0.945, 0.886, 1)
-
-[sub_resource type="GradientTexture2D" id="garden_bg_texture"]
-gradient = SubResource("garden_bg_gradient")
-width = 8
-height = 256
-fill_from = Vector2(0, 0)
-fill_to = Vector2(0, 1)
 
 [node name="Garden" type="Control" unique_id=151778291]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-
-[node name="Background" type="TextureRect" parent="." unique_id=1032748219]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-texture = SubResource("garden_bg_texture")
-expand_mode = 1
 
 [node name="Carousel" type="ScrollContainer" parent="." unique_id=1861738928]
 layout_mode = 1
