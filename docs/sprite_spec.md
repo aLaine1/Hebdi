@@ -52,13 +52,18 @@ Dépose les fichiers ainsi (l'app construit ces chemins automatiquement) :
 
 ```
 assets/sprites/<variety_id>/stage_<n>.png
+assets/sprites/<variety_id>/name.txt
 ```
 
-- `<variety_id>` = l'identifiant exact de la variété (voir liste ci-dessous).
+- `<variety_id>` = l'identifiant technique de la variété (voir liste ci-dessous).
 - `<n>` = numéro de stade, de `1` à N (3 fleurs / 2 fruits-légumes / 4 arbres).
+- `name.txt` = **une seule ligne**, le nom affiché dans l'app (ex. `Coquelicot`).
+  Pas besoin de le taper ailleurs (dans le `.tres` de la variété) : c'est ce
+  fichier qui fait foi. Sans lui, l'app affiche l'id technique en repli
+  (ex. `flower_004`) plutôt qu'un nom vide.
 
 Exemple pour le Coquelicot : `assets/sprites/flower_001/stage_1.png`,
-`.../stage_2.png`, `.../stage_3.png`.
+`.../stage_2.png`, `.../stage_3.png`, `.../name.txt` (contenant `Coquelicot`).
 
 > L'app accepte aussi la variante **sans underscore** (`stage1.png`, `stage2.png`…)
 > si ton outil de génération nomme les fichiers ainsi — mais `stage_<n>.png` reste
@@ -190,8 +195,11 @@ sortie va dans `assets/sprites/<dossier>/stage_<n>.png`.
 ### 8.5 Après génération
 - Vérifie le **contrôle qualité §7** (fond transparent, cadrage, cohérence).
 - Dépose les fichiers dans `assets/sprites/<dossier>/stage_<n>.png`.
-- Les sprites apparaissent automatiquement dans l'app (aucun code à écrire) ; les
-  variétés sans image gardent le repli procédural.
+- Ajoute aussi `assets/sprites/<dossier>/name.txt` (une ligne, le nom de la
+  colonne « Nom » du tableau ci-dessus) — c'est lui qui donne le nom affiché.
+- Les sprites (et noms) apparaissent automatiquement dans l'app (aucun code à
+  écrire) ; les variétés sans image gardent le repli procédural, celles sans
+  `name.txt` affichent leur id technique en attendant.
 
 ### 8.6 Catalogue complet (plus tard)
 Même méthode : garder **le même bloc de style, la même seed et la même image

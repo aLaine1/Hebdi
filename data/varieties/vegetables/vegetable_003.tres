@@ -6,4 +6,3 @@
 script = ExtResource("1")
 id = "vegetable_003"
 category_id = "activity"
-display_name = "Courgette"

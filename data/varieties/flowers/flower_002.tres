@@ -6,4 +6,3 @@
 script = ExtResource("1")
 id = "flower_002"
 category_id = "sport"
-display_name = "Tulipe"

@@ -4,10 +4,12 @@ extends RefCounted
 ## Chargement des sprites de plantes PAR CONVENTION de chemin (pas de scan de
 ## dossier — fiable sur export Android, cf. ContentDB) :
 ##   res://assets/sprites/<variety_id>/stage_<n>.png
+##   res://assets/sprites/<variety_id>/name.txt
 ##
-## Retourne null si le sprite n'existe pas → le rendu retombe sur le dessin
-## procédural (voir plant_placeholder.gd). Ainsi l'app reste jolie sans aucun
-## sprite, et chaque image déposée apparaît automatiquement.
+## Retourne null/"" si le fichier n'existe pas → le rendu retombe sur le dessin
+## procédural (voir plant_placeholder.gd) et PlantVarietyDef retombe sur l'id
+## technique. Ainsi l'app reste fonctionnelle sans aucun asset déposé, et
+## chaque sprite/nom déposé apparaît automatiquement sans toucher au code.
 ##
 ## Cahier des charges des images : docs/sprite_spec.md.
 
@@ -18,10 +20,12 @@ const _PATH_FORMATS: Array[String] = [
 	"res://assets/sprites/%s/stage_%d.png",
 	"res://assets/sprites/%s/stage%d.png",
 ]
+const _NAME_PATH := "res://assets/sprites/%s/name.txt"
 
-## Cache par clé (y compris les absences, mémorisées comme null) pour éviter de
-## refaire des ResourceLoader.exists à chaque redraw.
+## Caches par clé (y compris les absences, mémorisées comme null/"") pour
+## éviter de refaire des accès disque à chaque redraw.
 static var _cache: Dictionary = {}
+static var _name_cache: Dictionary = {}
 
 static func get_stage_texture(variety_id: String, stage: int) -> Texture2D:
 	if variety_id.is_empty() or stage < 1:
@@ -42,3 +46,25 @@ static func get_stage_texture(variety_id: String, stage: int) -> Texture2D:
 ## décider silhouette réelle vs générique, si besoin plus tard.
 static func has_sprites(variety_id: String) -> bool:
 	return get_stage_texture(variety_id, 1) != null
+
+## Nom affiché de la variété, lu par convention dans
+## assets/sprites/<variety_id>/name.txt (une ligne de texte). Évite de retaper
+## le nom à la main dans chaque PlantVarietyDef.tres : il vit au même endroit
+## que les sprites, déposé en même temps qu'eux. Retourne "" si le fichier est
+## absent (variété pas encore nommée/illustrée) — voir
+## PlantVarietyDef.get_display_name() pour le repli sur l'id technique.
+static func get_display_name(variety_id: String) -> String:
+	if variety_id.is_empty():
+		return ""
+	if _name_cache.has(variety_id):
+		return _name_cache[variety_id]
+	var display_name := ""
+	var path: String = _NAME_PATH % variety_id
+	# FileAccess.file_exists (pas ResourceLoader.exists) : name.txt n'est pas un
+	# type de Resource Godot, juste un fichier brut embarqué dans le PCK.
+	if FileAccess.file_exists(path):
+		var file := FileAccess.open(path, FileAccess.READ)
+		if file:
+			display_name = file.get_as_text().strip_edges()
+	_name_cache[variety_id] = display_name
+	return display_name

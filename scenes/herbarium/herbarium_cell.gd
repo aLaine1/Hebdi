@@ -23,7 +23,7 @@ func set_entry(variety: PlantVarietyDef, entry: Dictionary) -> void:
 
 	icon.set_plant(variety.id, plant_kind, entry.get("stage", max_stage), max_stage)
 	icon.modulate = Color.WHITE
-	name_label.text = variety.display_name if is_complete else "???"
+	name_label.text = variety.get_display_name() if is_complete else "???"
 	name_label.modulate = Color.WHITE if is_complete else MASKED_COLOR
 	modulate = Color.WHITE
 
