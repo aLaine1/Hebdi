@@ -43,12 +43,14 @@ func set_locked(variety: PlantVarietyDef) -> void:
 	var category_def: CategoryDef = ContentDB.get_category(variety.category_id)
 	var plant_kind: CategoryDef.PlantKind = category_def.plant_kind if category_def else CategoryDef.PlantKind.FLOWER
 	var max_stage: int = category_def.max_stage if category_def else 3
-	# variety_id vide -> pas de sprite révélé : silhouette procédurale générique
-	# (façon Pokédex, on ne dévoile pas la vraie plante tant qu'elle est verrouillée).
-	icon.set_plant("", plant_kind, 1, max_stage)
-	# Silhouette grisée (visible sur la carte claire) plutôt qu'un fondu quasi
-	# invisible : la case reste une carte normale, seuls la plante et le nom
-	# sont estompés en gris.
+	# variety_id vide + stage 0 -> ni sprite ni repli procédural dessiné (voir
+	# plant_placeholder._draw, qui saute la plante entière si stage <= 0) : la
+	# case verrouillée ne montre que le plateau vide, pas une silhouette
+	# générique qui ne correspond à rien de réel.
+	icon.set_plant("", plant_kind, 0, max_stage)
+	# Plateau grisé (visible sur la carte claire) plutôt qu'un fondu quasi
+	# invisible : la case reste une carte normale, seul son contenu (plateau +
+	# nom) est estompé en gris.
 	icon.modulate = Color(MASKED_COLOR, 0.9)
 	name_label.text = "???"
 	name_label.modulate = MASKED_COLOR
