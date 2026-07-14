@@ -25,13 +25,6 @@ max_value = 23.0
 layout_mode = 2
 max_value = 59.0
 
-[node name="RewardEditor" type="VBoxContainer" parent="." unique_id=1414479711]
-layout_mode = 2
-
-[node name="Placeholder" type="Label" parent="RewardEditor" unique_id=1980947150]
-layout_mode = 2
-text = "TODO: gestion des récompenses"
-
 [node name="DevTools" type="VBoxContainer" parent="." unique_id=1703481927]
 layout_mode = 2
 
@@ -60,6 +53,30 @@ layout_mode = 2
 text = "Avancer le cycle (semaine/mois) — les 3 catégories"
 autowrap_mode = 2
 
+[node name="AddGoldButton" type="Button" parent="DevTools" unique_id=598910167]
+visible = false
+layout_mode = 2
+text = "+500 Pièces d'or (test)"
+autowrap_mode = 2
+
+[node name="AddInventoryButton" type="Button" parent="DevTools" unique_id=598910168]
+visible = false
+layout_mode = 2
+text = "+4 plantes de test par catégorie"
+autowrap_mode = 2
+
+[node name="ForceMarketButton" type="Button" parent="DevTools" unique_id=598910169]
+visible = false
+layout_mode = 2
+text = "Forcer une nouvelle fluctuation de marché"
+autowrap_mode = 2
+
+[node name="ForceQuestButton" type="Button" parent="DevTools" unique_id=598910170]
+visible = false
+layout_mode = 2
+text = "Forcer une nouvelle quête (3 catégories)"
+autowrap_mode = 2
+
 [node name="ResetButton" type="Button" parent="DevTools" unique_id=598910166]
 visible = false
 layout_mode = 2
@@ -72,4 +89,8 @@ autowrap_mode = 2
 [connection signal="pressed" from="DevTools/AdvanceWeekButton" to="." method="_on_advance_week_button_pressed"]
 [connection signal="pressed" from="DevTools/AdvanceMonthButton" to="." method="_on_advance_month_button_pressed"]
 [connection signal="pressed" from="DevTools/AdvanceCycleButton" to="." method="_on_advance_cycle_button_pressed"]
+[connection signal="pressed" from="DevTools/AddGoldButton" to="." method="_on_add_gold_button_pressed"]
+[connection signal="pressed" from="DevTools/AddInventoryButton" to="." method="_on_add_inventory_button_pressed"]
+[connection signal="pressed" from="DevTools/ForceMarketButton" to="." method="_on_force_market_button_pressed"]
+[connection signal="pressed" from="DevTools/ForceQuestButton" to="." method="_on_force_quest_button_pressed"]
 [connection signal="pressed" from="DevTools/ResetButton" to="." method="_on_reset_button_pressed"]

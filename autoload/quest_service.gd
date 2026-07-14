@@ -30,6 +30,15 @@ func ensure_active_quest(category_id: String) -> Dictionary:
 	SaveManager.save_data()
 	return quest
 
+## Mode développeur : remplace la quête active de category_id par une
+## nouvelle, sans attendre une complétion réelle — utile pour tester
+## différents critères générés sans passer par tout le flux de composition.
+func dev_force_new_quest(category_id: String) -> void:
+	var active: Array = SaveManager.data["quests"]["active"]
+	active = active.filter(func(q: Dictionary) -> bool: return q["category_id"] != category_id)
+	SaveManager.data["quests"]["active"] = active
+	ensure_active_quest(category_id)
+
 ## Génère une demande aléatoire pour category_id : nombre de variétés
 ## distinctes exigées (borné par le nombre de variétés réellement disponibles
 ## dans la catégorie, jamais un objectif impossible à atteindre) et, une

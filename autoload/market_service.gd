@@ -56,6 +56,17 @@ func sell(variety_id: String, quantity: int = 1) -> bool:
 	AchievementService.check_all()
 	return true
 
+## Mode développeur : force un nouveau tirage de prix sans attendre un vrai
+## changement de semaine réel — bumpe le sel de seed (voir _price_factor) et
+## force le recalcul, plutôt que de dépendre d'AdvanceWeekButton (Settings)
+## qui avancerait aussi tout le reste (cycles, quêtes, graines).
+var _dev_seed_salt: int = 0
+
+func dev_force_new_prices() -> void:
+	_dev_seed_salt += 1
+	SaveManager.data["market"]["prices"] = {}
+	_ensure_current_week_prices()
+
 func _ensure_current_week_prices() -> void:
 	var market: Dictionary = SaveManager.data["market"]
 	var current_week := IsoWeek.current_week_id()
@@ -74,7 +85,9 @@ func _compute_price(week_id: String, variety_id: String) -> float:
 ## seedé par un hash du couple plutôt que par un RNG partagé, pour ne dépendre
 ## d'aucun ordre de tirage ni d'état persistant au-delà du week_id déjà
 ## sauvegardé (voir doc de tête : "tiré indépendamment de tout historique").
+## _dev_seed_salt reste à 0 hors mode développeur (voir dev_force_new_prices) :
+## le comportement normal (déterministe par semaine) est inchangé.
 func _price_factor(week_id: String, variety_id: String) -> float:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash("%s:%s" % [week_id, variety_id])
+	rng.seed = hash("%s:%s:%d" % [week_id, variety_id, _dev_seed_salt])
 	return rng.randf_range(0.8, 1.2)

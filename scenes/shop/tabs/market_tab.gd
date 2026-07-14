@@ -1,0 +1,157 @@
+extends VBoxContainer
+
+## Sous-onglet Marché : bascule Acheter (graines/accessoires/déco) / Vendre
+## (vente rapide à l'unité depuis l'inventaire, au prix marché brut — sans le
+## bonus de diversité/accessoire, réservé à la composition groupée, voir
+## CompositionTab).
+
+signal state_changed
+
+const SEED_RARITIES: Array[PlantVarietyDef.Rarity] = [
+	PlantVarietyDef.Rarity.UNCOMMON, PlantVarietyDef.Rarity.RARE, PlantVarietyDef.Rarity.EPIC,
+]
+
+@onready var buy_view: VBoxContainer = $Scroll/Content/BuyView
+@onready var sell_view: VBoxContainer = $Scroll/Content/SellView
+
+func _ready() -> void:
+	_refresh_buy()
+	_refresh_sell()
+
+func _on_buy_button_pressed() -> void:
+	buy_view.visible = true
+	sell_view.visible = false
+	_refresh_buy()
+
+func _on_sell_button_pressed() -> void:
+	buy_view.visible = false
+	sell_view.visible = true
+	_refresh_sell()
+
+## --- Acheter ---
+
+func _refresh_buy() -> void:
+	for child in buy_view.get_children():
+		child.queue_free()
+	_build_seed_section()
+	_build_accessory_section()
+	_build_decoration_section()
+
+func _build_seed_section() -> void:
+	_add_section_title(buy_view, "Graines")
+	for category_id in ContentDB.categories.keys():
+		var category_def: CategoryDef = ContentDB.get_category(category_id)
+		_add_row_label(buy_view, category_def.display_name)
+		var locked := SeedShopService.is_locked(category_id)
+		if locked:
+			_add_row_label(buy_view, "  Graine en attente de plantation")
+			continue
+		for rarity in SEED_RARITIES:
+			if not SeedShopService.has_seeds_available(category_id, rarity):
+				continue
+			var cost := SeedShopService.cost_for(rarity)
+			var can_afford: bool = SaveManager.data["gold_currency"] >= cost
+			var row_text := "  %s — %d Pièces d'or" % [_rarity_label(rarity), cost]
+			var button := _add_action_row(buy_view, row_text, not can_afford)
+			button.pressed.connect(_on_buy_seed.bind(category_id, rarity))
+
+func _on_buy_seed(category_id: String, rarity: PlantVarietyDef.Rarity) -> void:
+	if SeedShopService.buy_seed(category_id, rarity):
+		_refresh_buy()
+		state_changed.emit()
+
+func _build_accessory_section() -> void:
+	_add_section_title(buy_view, "Accessoires")
+	for accessory: AccessoryDef in ContentDB.get_accessories():
+		if AccessoryService.is_owned(accessory.id):
+			_add_row_label(buy_view, "%s — possédé" % accessory.display_name)
+			continue
+		var can_afford: bool = SaveManager.data["gold_currency"] >= accessory.cost_gold
+		var button := _add_action_row(buy_view, "%s — %d Pièces d'or" % [accessory.display_name, accessory.cost_gold], not can_afford)
+		button.pressed.connect(_on_buy_accessory.bind(accessory.id))
+
+func _on_buy_accessory(accessory_id: String) -> void:
+	if AccessoryService.buy_accessory(accessory_id):
+		_refresh_buy()
+		state_changed.emit()
+
+func _build_decoration_section() -> void:
+	_add_section_title(buy_view, "Décorations")
+	for decoration: DecorationDef in ContentDB.get_decorations():
+		if DecorationService.is_owned(decoration.id):
+			var equipped := DecorationService.get_equipped(decoration.slot) == decoration.id
+			_add_row_label(buy_view, "%s — %s" % [decoration.display_name, "équipée" if equipped else "possédée"])
+			if not equipped:
+				var equip_button := _add_action_row(buy_view, "  Équiper", false, "Équiper")
+				equip_button.pressed.connect(_on_equip_decoration.bind(decoration.id))
+			continue
+		var can_afford: bool = SaveManager.data["gold_currency"] >= decoration.cost_gold
+		var button := _add_action_row(buy_view, "%s — %d Pièces d'or" % [decoration.display_name, decoration.cost_gold], not can_afford)
+		button.pressed.connect(_on_buy_decoration.bind(decoration.id))
+
+func _on_equip_decoration(decoration_id: String) -> void:
+	DecorationService.equip(decoration_id)
+	_refresh_buy()
+
+func _on_buy_decoration(decoration_id: String) -> void:
+	if DecorationService.buy_decoration(decoration_id):
+		_refresh_buy()
+		state_changed.emit()
+
+## --- Vendre ---
+
+func _refresh_sell() -> void:
+	for child in sell_view.get_children():
+		child.queue_free()
+	var inventory: Dictionary = InventoryService.get_all()
+	if inventory.is_empty():
+		_add_row_label(sell_view, "Inventaire vide — récoltez des plantes dans le Jardin.")
+		return
+	for variety_id in inventory:
+		var variety: PlantVarietyDef = ContentDB.get_variety(variety_id)
+		var display_name: String = variety.get_display_name() if variety else variety_id
+		var quantity: int = inventory[variety_id]
+		var price := MarketService.get_current_price(variety_id)
+		var row_text := "%s ×%d — %d Pièces d'or/u." % [display_name, quantity, int(round(price))]
+		var button := _add_action_row(sell_view, row_text, false, "Vendre 1")
+		button.pressed.connect(_on_sell.bind(variety_id))
+
+func _on_sell(variety_id: String) -> void:
+	if MarketService.sell(variety_id, 1):
+		_refresh_sell()
+		state_changed.emit()
+
+## --- Aides UI ---
+
+func _rarity_label(rarity: PlantVarietyDef.Rarity) -> String:
+	match rarity:
+		PlantVarietyDef.Rarity.UNCOMMON: return "Graine peu commune"
+		PlantVarietyDef.Rarity.RARE: return "Graine rare"
+		PlantVarietyDef.Rarity.EPIC: return "Graine épique"
+	return "Graine"
+
+func _add_section_title(parent: Control, text: String) -> void:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", 18)
+	parent.add_child(label)
+
+func _add_row_label(parent: Control, text: String) -> void:
+	var label := Label.new()
+	label.text = text
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	parent.add_child(label)
+
+func _add_action_row(parent: Control, text: String, disabled: bool, button_text: String = "Acheter") -> Button:
+	var row := HBoxContainer.new()
+	parent.add_child(row)
+	var label := Label.new()
+	label.text = text
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	var button := Button.new()
+	button.text = button_text
+	button.disabled = disabled
+	row.add_child(button)
+	return button

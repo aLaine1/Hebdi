@@ -182,25 +182,6 @@ func check_week_rollover() -> void:
 		_ensure_current_cycle(category_id, ContentDB.get_category(category_id))
 	AchievementService.check_all()
 
-## Les badges sont une monnaie unique et fongible (doc 7.2 : "coût en
-## badges", pas de distinction de type à la dépense) ; `SaveManager.data["badges"]`
-## garde le détail par catégorie pour l'affichage/collection, jamais décrémenté.
-func redeem_reward(reward_id: String) -> bool:
-	var reward: RewardDef = ContentDB.rewards.get(reward_id)
-	if reward == null:
-		return false
-	var currency: int = SaveManager.data["badge_currency"]
-	if currency < reward.badge_cost:
-		return false
-	SaveManager.data["badge_currency"] = currency - reward.badge_cost
-	SaveManager.data["rewards_redeemed"].append({
-		"reward_id": reward_id,
-		"date": IsoWeek.today_date_string(),
-	})
-	SaveManager.save_data()
-	EventBus.reward_redeemed.emit(reward_id)
-	return true
-
 func _current_sub_period_id(category_def: CategoryDef) -> String:
 	if category_def.cycle_period == CategoryDef.CyclePeriod.MONTH:
 		return IsoWeek.current_week_id()

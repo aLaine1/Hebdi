@@ -1,7 +1,8 @@
 extends Node
 
-## Charge le contenu "authored" (catégories, variétés, récompenses, badges)
-## une fois au démarrage et l'expose en lecture au reste du jeu.
+## Charge le contenu "authored" (catégories, variétés, badges, accessoires,
+## petits boulots, décorations, succès) une fois au démarrage et l'expose en
+## lecture au reste du jeu.
 ##
 ## Catégories/récompenses/badges : chemins listés en dur plutôt que scannés via
 ## DirAccess.list_dir_begin() — le scan de dossier ne fonctionne pas de façon
@@ -18,11 +19,6 @@ const CATEGORY_PATHS: Array[String] = [
 	"res://data/categories/sport.tres",
 	"res://data/categories/activity.tres",
 	"res://data/categories/lesson.tres",
-]
-const REWARD_PATHS: Array[String] = [
-	"res://data/rewards/petit_plaisir.tres",
-	"res://data/rewards/moyen_plaisir.tres",
-	"res://data/rewards/grand_plaisir.tres",
 ]
 const BADGE_PATHS: Array[String] = [
 	"res://data/badges/bouquet.tres",
@@ -77,7 +73,6 @@ const ACHIEVEMENT_PATHS: Array[String] = [
 
 var categories: Dictionary = {}   # id -> CategoryDef
 var variety_database: VarietyDatabase
-var rewards: Dictionary = {}      # id -> RewardDef
 var badges: Dictionary = {}       # id -> BadgeDef
 var accessories: Dictionary = {}  # id -> AccessoryDef
 var odd_jobs: Dictionary = {}     # id -> OddJobDef
@@ -90,10 +85,6 @@ func _ready() -> void:
 		categories[def.id] = def
 
 	variety_database = _discover_varieties()
-
-	for path in REWARD_PATHS:
-		var def: RewardDef = load(path)
-		rewards[def.id] = def
 
 	for path in BADGE_PATHS:
 		var def: BadgeDef = load(path)
@@ -145,9 +136,6 @@ func get_uncompleted_varieties(category_id: String, obtained_ids: Array) -> Arra
 	return variety_database.get_by_category(category_id).filter(
 		func(v: PlantVarietyDef) -> bool: return not obtained_ids.has(v.id)
 	)
-
-func get_rewards() -> Array:
-	return rewards.values()
 
 func get_badge(id: String) -> BadgeDef:
 	return badges.get(id)

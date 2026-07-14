@@ -1,10 +1,10 @@
 extends Control
 
 ## Réglage de l'heure du rappel quotidien (doc section 8), + outils de
-## mode développeur pour tester la pousse sans attendre un vrai jour/
-## semaine/mois (arrosage sans limite, avance de cycle, réinitialisation
-## complète).
-## TODO : édition de la liste de récompenses (doc section 7.2) — voir RewardEditor.
+## mode développeur pour tester la pousse et l'économie du revamp
+## récompenses (design v3) sans attendre un vrai jour/semaine/mois (arrosage
+## sans limite, avance de cycle, monnaie/inventaire de test, fluctuation de
+## marché et quête forcées, réinitialisation complète).
 
 @onready var hour_spin: SpinBox = $ReminderTimePicker/HourSpin
 @onready var minute_spin: SpinBox = $ReminderTimePicker/MinuteSpin
@@ -12,11 +12,17 @@ extends Control
 @onready var advance_week_button: Button = $DevTools/AdvanceWeekButton
 @onready var advance_month_button: Button = $DevTools/AdvanceMonthButton
 @onready var advance_cycle_button: Button = $DevTools/AdvanceCycleButton
+@onready var add_gold_button: Button = $DevTools/AddGoldButton
+@onready var add_inventory_button: Button = $DevTools/AddInventoryButton
+@onready var force_market_button: Button = $DevTools/ForceMarketButton
+@onready var force_quest_button: Button = $DevTools/ForceQuestButton
 @onready var reset_button: Button = $DevTools/ResetButton
 
 ## Les boutons dev n'apparaissent qu'en mode développeur.
 @onready var _dev_buttons: Array[Button] = [
-	advance_week_button, advance_month_button, advance_cycle_button, reset_button,
+	advance_week_button, advance_month_button, advance_cycle_button,
+	add_gold_button, add_inventory_button, force_market_button, force_quest_button,
+	reset_button,
 ]
 
 func _ready() -> void:
@@ -51,6 +57,38 @@ func _on_advance_month_button_pressed() -> void:
 
 func _on_advance_cycle_button_pressed() -> void:
 	HabitService.dev_advance_all_cycles()
+	get_tree().reload_current_scene()
+
+## +500 Pièces d'or de test, pour essayer la boutique/le marché sans devoir
+## d'abord passer par une vraie boucle récolte -> vente.
+func _on_add_gold_button_pressed() -> void:
+	SaveManager.add_gold(500)
+	SaveManager.save_data()
+	get_tree().reload_current_scene()
+
+## 4 exemplaires de la première variété de chaque catégorie, pour tester
+## composition/vente/quêtes sans attendre de vraies récoltes.
+func _on_add_inventory_button_pressed() -> void:
+	for category_id in ContentDB.categories.keys():
+		var varieties := ContentDB.variety_database.get_by_category(category_id)
+		if not varieties.is_empty():
+			InventoryService.add_item(varieties[0].id, 4)
+	SaveManager.save_data()
+	get_tree().reload_current_scene()
+
+## Nouveau tirage de prix marché (voir MarketService.dev_force_new_prices) —
+## indépendant d'AdvanceWeekButton pour ne pas avoir à avancer tout le reste
+## (cycles, quêtes, graines) juste pour voir une nouvelle fluctuation.
+func _on_force_market_button_pressed() -> void:
+	MarketService.dev_force_new_prices()
+	get_tree().reload_current_scene()
+
+## Remplace la quête active des 3 catégories par une nouvelle (voir
+## QuestService.dev_force_new_quest), pour tester différents critères générés
+## sans attendre une vraie complétion.
+func _on_force_quest_button_pressed() -> void:
+	for category_id in ContentDB.categories.keys():
+		QuestService.dev_force_new_quest(category_id)
 	get_tree().reload_current_scene()
 
 func _on_reset_button_pressed() -> void:

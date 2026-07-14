@@ -19,5 +19,5 @@ const _SLOT_KEYS := ["fence", "path", "theme"]
 ## convertirait silencieusement une clé int en string au premier
 ## enregistrement, ce qui casserait une comparaison faite avec l'enum après
 ## un rechargement (int 0 != string "0"). Voir DecorationService.
-static func slot_key(slot: Slot) -> String:
-	return _SLOT_KEYS[slot]
+static func slot_key(for_slot: Slot) -> String:
+	return _SLOT_KEYS[for_slot]
