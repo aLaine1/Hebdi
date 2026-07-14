@@ -10,23 +10,58 @@ signal state_changed
 const SEED_RARITIES: Array[PlantVarietyDef.Rarity] = [
 	PlantVarietyDef.Rarity.UNCOMMON, PlantVarietyDef.Rarity.RARE, PlantVarietyDef.Rarity.EPIC,
 ]
+const MODE_LABELS := {"buy": "Acheter", "sell": "Vendre"}
 
+@onready var mode_tab_bar: HBoxContainer = $ModeTabBar
 @onready var buy_view: VBoxContainer = $Scroll/Content/BuyView
 @onready var sell_view: VBoxContainer = $Scroll/Content/SellView
 
+var _current_mode: String = ""
+var _mode_buttons: Dictionary = {}
+var _tab_selected_style: StyleBox
+var _tab_unselected_style: StyleBox
+var _tab_selected_color: Color
+var _tab_unselected_color: Color
+
 func _ready() -> void:
-	_refresh_buy()
-	_refresh_sell()
+	_tab_selected_style = get_theme_stylebox(&"tab_selected", &"TabBar")
+	_tab_unselected_style = get_theme_stylebox(&"tab_unselected", &"TabBar")
+	_tab_selected_color = get_theme_color(&"font_selected_color", &"TabBar")
+	_tab_unselected_color = get_theme_color(&"font_unselected_color", &"TabBar")
 
-func _on_buy_button_pressed() -> void:
-	buy_view.visible = true
-	sell_view.visible = false
-	_refresh_buy()
+	for mode in MODE_LABELS:
+		var button := Button.new()
+		button.text = MODE_LABELS[mode]
+		button.size_flags_horizontal = SIZE_EXPAND_FILL
+		button.focus_mode = Control.FOCUS_NONE
+		button.pressed.connect(_show_mode.bind(mode))
+		mode_tab_bar.add_child(button)
+		_mode_buttons[mode] = button
 
-func _on_sell_button_pressed() -> void:
-	buy_view.visible = false
-	sell_view.visible = true
-	_refresh_sell()
+	_show_mode("buy")
+
+func _show_mode(mode: String) -> void:
+	_current_mode = mode
+	_update_mode_styles()
+	buy_view.visible = mode == "buy"
+	sell_view.visible = mode == "sell"
+	if mode == "buy":
+		_refresh_buy()
+	else:
+		_refresh_sell()
+
+func _update_mode_styles() -> void:
+	for mode in _mode_buttons:
+		var button: Button = _mode_buttons[mode]
+		var active: bool = mode == _current_mode
+		var style: StyleBox = _tab_selected_style if active else _tab_unselected_style
+		var color: Color = _tab_selected_color if active else _tab_unselected_color
+		button.add_theme_stylebox_override("normal", style)
+		button.add_theme_stylebox_override("hover", style)
+		button.add_theme_stylebox_override("pressed", style)
+		button.add_theme_color_override("font_color", color)
+		button.add_theme_color_override("font_hover_color", color)
+		button.add_theme_color_override("font_pressed_color", color)
 
 ## --- Acheter ---
 

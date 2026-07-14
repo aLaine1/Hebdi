@@ -1,8 +1,6 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://scenes/shop/shop.gd" id="1"]
-
-[sub_resource type="ButtonGroup" id="ButtonGroup_1"]
 
 [node name="Shop" type="VBoxContainer"]
 anchors_preset = 15
@@ -17,33 +15,8 @@ horizontal_alignment = 1
 
 [node name="SubTabBar" type="HBoxContainer" parent="."]
 layout_mode = 2
-
-[node name="MarketButton" type="Button" parent="SubTabBar"]
-layout_mode = 2
-size_flags_horizontal = 3
-toggle_mode = true
-button_pressed = true
-button_group = SubResource("ButtonGroup_1")
-text = "Marché"
-
-[node name="CompositionButton" type="Button" parent="SubTabBar"]
-layout_mode = 2
-size_flags_horizontal = 3
-toggle_mode = true
-button_group = SubResource("ButtonGroup_1")
-text = "Composition"
-
-[node name="QuestsButton" type="Button" parent="SubTabBar"]
-layout_mode = 2
-size_flags_horizontal = 3
-toggle_mode = true
-button_group = SubResource("ButtonGroup_1")
-text = "Quêtes"
+theme_override_constants/separation = 0
 
 [node name="ViewContainer" type="Control" parent="."]
 layout_mode = 2
 size_flags_vertical = 3
-
-[connection signal="pressed" from="SubTabBar/MarketButton" to="." method="_on_market_button_pressed"]
-[connection signal="pressed" from="SubTabBar/CompositionButton" to="." method="_on_composition_button_pressed"]
-[connection signal="pressed" from="SubTabBar/QuestsButton" to="." method="_on_quests_button_pressed"]
