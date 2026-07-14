@@ -1,20 +1,30 @@
-extends VBoxContainer
+extends Control
 
-## Sous-onglet Quêtes : vitrine de la quête client active par catégorie
-## (critères, récompense) et du petit boulot du jour. La complétion d'une
-## quête client se fait depuis l'onglet Composition (voir composition_tab.gd,
-## bouton "Remettre au client") — cet onglet est surtout informatif pour les
-## quêtes, mais reste actionnable pour le petit boulot (action directe, pas
-## de composition nécessaire).
+## Popup des quêtes actives (une par catégorie) + petit boulot du jour, ouvert
+## depuis le bouton flottant de l'Atelier (voir atelier.gd). Contenu repris de
+## l'ancien onglet Quêtes de la Boutique — la complétion d'une quête client se
+## fait depuis l'Atelier (bouton "Remettre au client"), ce popup est surtout
+## informatif pour les quêtes, mais reste actionnable pour le petit boulot
+## (action directe, pas de composition nécessaire).
 
-signal state_changed
+@onready var quests_list: VBoxContainer = $Card/VBox/Scroll/Content/QuestsList
+@onready var odd_job_label: Label = $Card/VBox/Scroll/Content/OddJobLabel
+@onready var odd_job_button: Button = $Card/VBox/Scroll/Content/OddJobButton
 
-@onready var quests_list: VBoxContainer = $Scroll/Content/QuestsList
-@onready var odd_job_label: Label = $Scroll/Content/OddJobLabel
-@onready var odd_job_button: Button = $Scroll/Content/OddJobButton
-
-func _ready() -> void:
+func open() -> void:
+	visible = true
 	_refresh()
+
+func close() -> void:
+	visible = false
+
+func _on_dim_gui_input(event: InputEvent) -> void:
+	var tapped: bool = (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed)
+	if tapped:
+		close()
+
+func _on_close_button_pressed() -> void:
+	close()
 
 func _refresh() -> void:
 	_build_quests_list()
@@ -44,7 +54,7 @@ func _describe_quest(quest: Dictionary) -> String:
 	if not required_tag.is_empty():
 		parts.append("accessoire requis : %s" % required_tag)
 	parts.append("récompense : %d Pièces d'or" % int(quest["reward_gold"]))
-	return "Demande : %s. Composez le bouquet/panier correspondant dans l'onglet Composition." % ", ".join(parts)
+	return "Demande : %s." % ", ".join(parts)
 
 func _refresh_odd_job() -> void:
 	var job := OddJobService.get_todays_job()
@@ -62,4 +72,3 @@ func _refresh_odd_job() -> void:
 func _on_odd_job_button_pressed() -> void:
 	if OddJobService.complete_today():
 		_refresh_odd_job()
-		state_changed.emit()

@@ -1,0 +1,102 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scenes/atelier/atelier.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/atelier/QuestPopup.tscn" id="2"]
+
+[sub_resource type="StyleBoxFlat" id="QuestTabStyle"]
+bg_color = Color(0.961, 0.761, 0.278, 1)
+corner_radius_top_left = 14
+corner_radius_bottom_left = 14
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+content_margin_left = 14
+content_margin_right = 10
+content_margin_top = 10
+content_margin_bottom = 10
+
+[node name="Atelier" type="Control"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+
+[node name="Content" type="VBoxContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Summary" type="Label" parent="Content"]
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 2
+text = "0/4 plantes sélectionnées — valeur estimée : 0 Pièces d'or"
+
+[node name="Scroll" type="ScrollContainer" parent="Content"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Inner" type="VBoxContainer" parent="Content/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ItemsTitle" type="Label" parent="Content/Scroll/Inner"]
+layout_mode = 2
+text = "Plantes"
+
+[node name="ItemsList" type="VBoxContainer" parent="Content/Scroll/Inner"]
+layout_mode = 2
+
+[node name="AccessoryTitle" type="Label" parent="Content/Scroll/Inner"]
+layout_mode = 2
+text = "Accessoire"
+
+[node name="AccessoryList" type="VBoxContainer" parent="Content/Scroll/Inner"]
+layout_mode = 2
+
+[node name="Actions" type="HBoxContainer" parent="Content"]
+layout_mode = 2
+
+[node name="SellButton" type="Button" parent="Content/Actions"]
+layout_mode = 2
+size_flags_horizontal = 3
+disabled = true
+text = "Vendre au marché"
+
+[node name="QuestButton" type="Button" parent="Content/Actions"]
+layout_mode = 2
+size_flags_horizontal = 3
+disabled = true
+text = "Remettre au client"
+
+[node name="QuestTabButton" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -46.0
+offset_top = -60.0
+offset_right = 6.0
+offset_bottom = 0.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(0.278, 0.239, 0.2, 1)
+theme_override_colors/font_hover_color = Color(0.278, 0.239, 0.2, 1)
+theme_override_colors/font_pressed_color = Color(0.278, 0.239, 0.2, 1)
+theme_override_styles/normal = SubResource("QuestTabStyle")
+theme_override_styles/hover = SubResource("QuestTabStyle")
+theme_override_styles/pressed = SubResource("QuestTabStyle")
+theme_override_styles/focus = SubResource("QuestTabStyle")
+text = "Quêtes"
+
+[node name="QuestPopup" parent="." instance=ExtResource("2")]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[connection signal="pressed" from="Content/Actions/SellButton" to="." method="_on_sell_button_pressed"]
+[connection signal="pressed" from="Content/Actions/QuestButton" to="." method="_on_quest_button_pressed"]
+[connection signal="pressed" from="QuestTabButton" to="." method="_on_quest_tab_button_pressed"]

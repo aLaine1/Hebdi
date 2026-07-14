@@ -1,25 +1,28 @@
-extends VBoxContainer
+extends Control
 
-## Sous-onglet Composition : assemble jusqu'à BouquetService.MAX_ITEMS plantes
-## d'une même catégorie (+ un accessoire optionnel), puis choisit sa
-## destination — "Vendre au marché" (BouquetService.sell_bouquet, prix
-## marché × diversité × accessoire) ou "Remettre au client" (QuestService.
-## complete_quest, récompense fixe, actif seulement si la composition
-## matche la quête active de sa catégorie).
+## Onglet Atelier : assemble jusqu'à BouquetService.MAX_ITEMS plantes d'une
+## même catégorie (+ un accessoire optionnel), puis choisit sa destination —
+## "Vendre au marché" (BouquetService.sell_bouquet, prix marché × diversité ×
+## accessoire) ou "Remettre au client" (QuestService.complete_quest,
+## récompense fixe, actif seulement si la composition matche la quête active
+## de sa catégorie). Un bouton flottant façon marque-page ouvre en popup la
+## liste des quêtes actives + le petit boulot du jour (voir QuestPopup.tscn).
 
-signal state_changed
-
-@onready var summary_label: Label = $Summary
-@onready var items_list: VBoxContainer = $Scroll/Content/ItemsList
-@onready var accessory_list: VBoxContainer = $Scroll/Content/AccessoryList
-@onready var sell_button: Button = $Actions/SellButton
-@onready var quest_button: Button = $Actions/QuestButton
+@onready var summary_label: Label = $Content/Summary
+@onready var items_list: VBoxContainer = $Content/Scroll/Inner/ItemsList
+@onready var accessory_list: VBoxContainer = $Content/Scroll/Inner/AccessoryList
+@onready var sell_button: Button = $Content/Actions/SellButton
+@onready var quest_button: Button = $Content/Actions/QuestButton
+@onready var quest_popup: Control = $QuestPopup
 
 var _selected: Dictionary = {}  # variety_id -> quantité choisie (somme <= MAX_ITEMS)
 var _selected_accessory_id: String = ""
 
 func _ready() -> void:
 	_refresh()
+
+func _on_quest_tab_button_pressed() -> void:
+	quest_popup.open()
 
 func _refresh() -> void:
 	_prune_selection()
@@ -154,11 +157,9 @@ func _on_sell_button_pressed() -> void:
 	if BouquetService.sell_bouquet(ids, bonus):
 		_selected.clear()
 		_refresh()
-		state_changed.emit()
 
 func _on_quest_button_pressed() -> void:
 	var ids := _selected_variety_ids()
 	if QuestService.complete_quest(ids, _selected_accessory_id):
 		_selected.clear()
 		_refresh()
-		state_changed.emit()

@@ -1,0 +1,91 @@
+extends Control
+
+## Vitrine des succès (design v3 §10) : liste tous les AchievementDef
+## authored avec leur état débloqué/verrouillé (AchievementService), plus les
+## anciens badges (Bouquet/Panier/Verger) reversés en succès lors d'une
+## migration de save (voir SaveManager._migrate_v5_to_v6) — ils ne sont pas
+## du contenu réévalué en continu, mais les cacher ferait disparaître une
+## progression migrée. Purement informatif : aucune action ici, les succès ne
+## se dépensent jamais.
+
+@onready var list: VBoxContainer = $Scroll/List
+
+func _ready() -> void:
+	_refresh()
+
+func _refresh() -> void:
+	for child in list.get_children():
+		child.queue_free()
+	for achievement: AchievementDef in ContentDB.get_achievements():
+		list.add_child(_build_card(achievement.id, achievement.display_name, _threshold_hint(achievement)))
+	for legacy_id in _legacy_achievement_ids():
+		var badge: BadgeDef = ContentDB.get_badge(legacy_id)
+		var label: String = badge.display_name if badge else legacy_id
+		list.add_child(_build_card(legacy_id, label, "Succès historique"))
+
+func _legacy_achievement_ids() -> Array:
+	var authored_ids: Dictionary = {}
+	for achievement: AchievementDef in ContentDB.get_achievements():
+		authored_ids[achievement.id] = true
+	var legacy: Array = []
+	for id in SaveManager.data["achievements"]:
+		if not authored_ids.has(id):
+			legacy.append(id)
+	return legacy
+
+func _build_card(id: String, display_name: String, locked_hint: String) -> PanelContainer:
+	var unlocked_date: String = SaveManager.data["achievements"].get(id, "")
+	var unlocked: bool = not unlocked_date.is_empty()
+
+	var card := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Palette.SURFACE
+	style.border_color = Palette.GOLD if unlocked else Palette.BORDER
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(10)
+	style.set_content_margin_all(10)
+	card.add_theme_stylebox_override("panel", style)
+
+	var row := HBoxContainer.new()
+	card.add_child(row)
+
+	var badge := Panel.new()
+	badge.custom_minimum_size = Vector2(28, 28)
+	var badge_style := StyleBoxFlat.new()
+	badge_style.bg_color = Palette.GOLD if unlocked else Palette.SURFACE_ALT
+	badge_style.set_corner_radius_all(14)
+	badge.add_theme_stylebox_override("panel", badge_style)
+	row.add_child(badge)
+
+	var texts := VBoxContainer.new()
+	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(texts)
+
+	var name_label := Label.new()
+	name_label.text = display_name
+	name_label.modulate = Color.WHITE if unlocked else Palette.TEXT_MUTED
+	texts.add_child(name_label)
+
+	var detail_label := Label.new()
+	detail_label.add_theme_font_size_override("font_size", 13)
+	detail_label.modulate = Palette.TEXT_MUTED
+	detail_label.text = ("Débloqué le %s" % unlocked_date) if unlocked else locked_hint
+	texts.add_child(detail_label)
+
+	return card
+
+func _threshold_hint(achievement: AchievementDef) -> String:
+	match achievement.trigger:
+		AchievementDef.Trigger.HARVEST_COUNT:
+			return "%d récoltes cumulées" % achievement.threshold
+		AchievementDef.Trigger.SENIORITY_DAYS:
+			return "%d jours d'ancienneté" % achievement.threshold
+		AchievementDef.Trigger.GOLD_MILESTONE:
+			return "%d Pièces d'or gagnées au total" % achievement.threshold
+		AchievementDef.Trigger.SPECIFIC_SALE:
+			return "Vendre un bouquet de %d variétés" % achievement.threshold
+		AchievementDef.Trigger.HERBARIUM_COMPLETION:
+			return "%d%% de l'Herbier complété" % achievement.threshold
+		AchievementDef.Trigger.QUESTS_COMPLETED:
+			return "%d quêtes client complétées" % achievement.threshold
+	return ""

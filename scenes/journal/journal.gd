@@ -1,26 +1,22 @@
 extends VBoxContainer
 
-## Onglet Boutique : 3 sous-onglets (Marché, Composition, Quêtes) façon
-## TabBar — même pattern que l'Herbier (voir herbarium.gd) : boutons
-## construits dynamiquement et stylés avec les styleboxes/couleurs
-## "tab_selected"/"tab_unselected" du thème global, plutôt que de gros
-## boutons pleins. Partagent le même compteur de Pièces d'or affiché en tête ;
-## chaque sous-onglet émet `state_changed` après une action qui modifie l'or,
-## pour que ce compteur reste à jour sans que les sous-onglets se connaissent
-## entre eux (voir tabs/market_tab.gd pour un exemple d'émission).
+## Onglet Journal : 3 sous-onglets (Herbier, Suivi, Succès) façon TabBar —
+## même pattern que Marché/Atelier (voir market.gd) : boutons construits
+## dynamiquement, stylés avec les styleboxes/couleurs "tab_selected"/
+## "tab_unselected" du thème global. Regroupe les écrans Herbier et Suivi
+## existants (inchangés) avec la nouvelle vitrine Succès.
 
 const TABS := {
-	"market": preload("res://scenes/shop/tabs/MarketTab.tscn"),
-	"composition": preload("res://scenes/shop/tabs/CompositionTab.tscn"),
-	"quests": preload("res://scenes/shop/tabs/QuestsTab.tscn"),
+	"herbarium": preload("res://scenes/herbarium/Herbarium.tscn"),
+	"tracker": preload("res://scenes/tracker/Tracker.tscn"),
+	"achievements": preload("res://scenes/journal/AchievementsView.tscn"),
 }
 const TAB_LABELS := {
-	"market": "Marché",
-	"composition": "Composition",
-	"quests": "Quêtes",
+	"herbarium": "Herbier",
+	"tracker": "Suivi",
+	"achievements": "Succès",
 }
 
-@onready var gold_label: Label = $GoldCounter
 @onready var sub_tab_bar: HBoxContainer = $SubTabBar
 @onready var view_container: Control = $ViewContainer
 
@@ -47,8 +43,7 @@ func _ready() -> void:
 		sub_tab_bar.add_child(button)
 		_tab_buttons[tab_id] = button
 
-	_refresh_gold_label()
-	_show_tab("market")
+	_show_tab("herbarium")
 
 func _show_tab(tab_id: String) -> void:
 	_current_tab_id = tab_id
@@ -57,8 +52,6 @@ func _show_tab(tab_id: String) -> void:
 		_current_view.queue_free()
 	_current_view = TABS[tab_id].instantiate()
 	view_container.add_child(_current_view)
-	if _current_view.has_signal("state_changed"):
-		_current_view.state_changed.connect(_refresh_gold_label)
 
 func _update_tab_styles() -> void:
 	for tab_id in _tab_buttons:
@@ -72,6 +65,3 @@ func _update_tab_styles() -> void:
 		button.add_theme_color_override("font_color", color)
 		button.add_theme_color_override("font_hover_color", color)
 		button.add_theme_color_override("font_pressed_color", color)
-
-func _refresh_gold_label() -> void:
-	gold_label.text = "%d Pièces d'or" % int(SaveManager.data["gold_currency"])

@@ -1,17 +1,16 @@
 extends VBoxContainer
 
-## Sous-onglet Marché : bascule Acheter (graines/accessoires/déco) / Vendre
-## (vente rapide à l'unité depuis l'inventaire, au prix marché brut — sans le
-## bonus de diversité/accessoire, réservé à la composition groupée, voir
-## CompositionTab).
-
-signal state_changed
+## Onglet Marché : bascule Acheter (graines/accessoires/déco) / Vendre (vente
+## rapide à l'unité depuis l'inventaire, au prix marché brut — sans le bonus
+## de diversité/accessoire, réservé à la composition groupée dans l'Atelier).
+## Écran top-level de la nav (plus nesté sous une "Boutique").
 
 const SEED_RARITIES: Array[PlantVarietyDef.Rarity] = [
 	PlantVarietyDef.Rarity.UNCOMMON, PlantVarietyDef.Rarity.RARE, PlantVarietyDef.Rarity.EPIC,
 ]
 const MODE_LABELS := {"buy": "Acheter", "sell": "Vendre"}
 
+@onready var gold_label: Label = $GoldCounter
 @onready var mode_tab_bar: HBoxContainer = $ModeTabBar
 @onready var buy_view: VBoxContainer = $Scroll/Content/BuyView
 @onready var sell_view: VBoxContainer = $Scroll/Content/SellView
@@ -38,6 +37,7 @@ func _ready() -> void:
 		mode_tab_bar.add_child(button)
 		_mode_buttons[mode] = button
 
+	_refresh_gold_label()
 	_show_mode("buy")
 
 func _show_mode(mode: String) -> void:
@@ -62,6 +62,9 @@ func _update_mode_styles() -> void:
 		button.add_theme_color_override("font_color", color)
 		button.add_theme_color_override("font_hover_color", color)
 		button.add_theme_color_override("font_pressed_color", color)
+
+func _refresh_gold_label() -> void:
+	gold_label.text = "%d Pièces d'or" % int(SaveManager.data["gold_currency"])
 
 ## --- Acheter ---
 
@@ -93,7 +96,7 @@ func _build_seed_section() -> void:
 func _on_buy_seed(category_id: String, rarity: PlantVarietyDef.Rarity) -> void:
 	if SeedShopService.buy_seed(category_id, rarity):
 		_refresh_buy()
-		state_changed.emit()
+		_refresh_gold_label()
 
 func _build_accessory_section() -> void:
 	_add_section_title(buy_view, "Accessoires")
@@ -108,7 +111,7 @@ func _build_accessory_section() -> void:
 func _on_buy_accessory(accessory_id: String) -> void:
 	if AccessoryService.buy_accessory(accessory_id):
 		_refresh_buy()
-		state_changed.emit()
+		_refresh_gold_label()
 
 func _build_decoration_section() -> void:
 	_add_section_title(buy_view, "Décorations")
@@ -131,7 +134,7 @@ func _on_equip_decoration(decoration_id: String) -> void:
 func _on_buy_decoration(decoration_id: String) -> void:
 	if DecorationService.buy_decoration(decoration_id):
 		_refresh_buy()
-		state_changed.emit()
+		_refresh_gold_label()
 
 ## --- Vendre ---
 
@@ -154,7 +157,7 @@ func _refresh_sell() -> void:
 func _on_sell(variety_id: String) -> void:
 	if MarketService.sell(variety_id, 1):
 		_refresh_sell()
-		state_changed.emit()
+		_refresh_gold_label()
 
 ## --- Aides UI ---
 

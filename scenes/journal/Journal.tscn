@@ -1,17 +1,12 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scenes/shop/shop.gd" id="1"]
+[ext_resource type="Script" path="res://scenes/journal/journal.gd" id="1"]
 
-[node name="Shop" type="VBoxContainer"]
+[node name="Journal" type="VBoxContainer"]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("1")
-
-[node name="GoldCounter" type="Label" parent="."]
-layout_mode = 2
-text = "0 Pièces d'or"
-horizontal_alignment = 1
 
 [node name="SubTabBar" type="HBoxContainer" parent="."]
 layout_mode = 2

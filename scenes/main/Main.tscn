@@ -1,7 +1,8 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scenes/main/main.gd" id="1"]
 [ext_resource type="Script" path="res://scenes/main/nav_icon.gd" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/settings/Settings.tscn" id="3"]
 
 [sub_resource type="Gradient" id="app_bg_gradient"]
 offsets = PackedFloat32Array(0, 1)
@@ -72,12 +73,12 @@ modulate = Color(0.44, 0.4, 0.34, 1)
 script = ExtResource("2")
 kind = 0
 
-[node name="TrackerButton" type="Button" parent="NavBar/Buttons"]
+[node name="AtelierButton" type="Button" parent="NavBar/Buttons"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"NavButton"
 
-[node name="Icon" type="Control" parent="NavBar/Buttons/TrackerButton"]
+[node name="Icon" type="Control" parent="NavBar/Buttons/AtelierButton"]
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
@@ -94,12 +95,12 @@ modulate = Color(0.44, 0.4, 0.34, 1)
 script = ExtResource("2")
 kind = 1
 
-[node name="HerbariumButton" type="Button" parent="NavBar/Buttons"]
+[node name="MarketButton" type="Button" parent="NavBar/Buttons"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"NavButton"
 
-[node name="Icon" type="Control" parent="NavBar/Buttons/HerbariumButton"]
+[node name="Icon" type="Control" parent="NavBar/Buttons/MarketButton"]
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
@@ -116,12 +117,12 @@ modulate = Color(0.44, 0.4, 0.34, 1)
 script = ExtResource("2")
 kind = 2
 
-[node name="ShopButton" type="Button" parent="NavBar/Buttons"]
+[node name="JournalButton" type="Button" parent="NavBar/Buttons"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"NavButton"
 
-[node name="Icon" type="Control" parent="NavBar/Buttons/ShopButton"]
+[node name="Icon" type="Control" parent="NavBar/Buttons/JournalButton"]
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
@@ -138,30 +139,55 @@ modulate = Color(0.44, 0.4, 0.34, 1)
 script = ExtResource("2")
 kind = 3
 
-[node name="SettingsButton" type="Button" parent="NavBar/Buttons"]
+[node name="SettingsOverlay" type="Control" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 1
+
+[node name="Dim" type="ColorRect" parent="SettingsOverlay"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.4)
+
+[node name="Card" type="PanelContainer" parent="SettingsOverlay"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = 80.0
+offset_right = -24.0
+offset_bottom = -80.0
+
+[node name="VBox" type="VBoxContainer" parent="SettingsOverlay/Card"]
+layout_mode = 2
+
+[node name="Header" type="HBoxContainer" parent="SettingsOverlay/Card/VBox"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="SettingsOverlay/Card/VBox/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"NavButton"
+text = "Réglages"
+theme_override_font_sizes/font_size = 20
 
-[node name="Icon" type="Control" parent="NavBar/Buttons/SettingsButton"]
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -17.0
-offset_top = -17.0
-offset_right = 17.0
-offset_bottom = 17.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-modulate = Color(0.44, 0.4, 0.34, 1)
-script = ExtResource("2")
-kind = 4
+[node name="CloseButton" type="Button" parent="SettingsOverlay/Card/VBox/Header"]
+layout_mode = 2
+text = "✕"
+
+[node name="Scroll" type="ScrollContainer" parent="SettingsOverlay/Card/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Settings" parent="SettingsOverlay/Card/VBox/Scroll" instance=ExtResource("3")]
+layout_mode = 2
 
 [connection signal="pressed" from="NavBar/Buttons/GardenButton" to="." method="_on_garden_button_pressed"]
-[connection signal="pressed" from="NavBar/Buttons/TrackerButton" to="." method="_on_tracker_button_pressed"]
-[connection signal="pressed" from="NavBar/Buttons/HerbariumButton" to="." method="_on_herbarium_button_pressed"]
-[connection signal="pressed" from="NavBar/Buttons/ShopButton" to="." method="_on_shop_button_pressed"]
-[connection signal="pressed" from="NavBar/Buttons/SettingsButton" to="." method="_on_settings_button_pressed"]
+[connection signal="pressed" from="NavBar/Buttons/AtelierButton" to="." method="_on_atelier_button_pressed"]
+[connection signal="pressed" from="NavBar/Buttons/MarketButton" to="." method="_on_market_button_pressed"]
+[connection signal="pressed" from="NavBar/Buttons/JournalButton" to="." method="_on_journal_button_pressed"]
+[connection signal="gui_input" from="SettingsOverlay/Dim" to="." method="_on_settings_dim_gui_input"]
+[connection signal="pressed" from="SettingsOverlay/Card/VBox/Header/CloseButton" to="." method="_on_settings_close_button_pressed"]
