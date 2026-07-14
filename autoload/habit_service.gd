@@ -144,6 +144,9 @@ func _apply_watering(category_id: String, state: Dictionary, category_def: Categ
 		if state["stage"] == category_def.max_stage:
 			state["complete_cycles_count"] += 1
 			_check_badge(category_id, state)
+			# Inventaire (design v3 §2) : en parallèle de l'Herbier, jamais à sa
+			# place — un item consommable de plus, sans toucher à l'Herbier.
+			InventoryService.add_item(state["variety_id"])
 	else:
 		# 1 bonus d'engrais MAXIMUM (la dorure est binaire) : impossible d'en
 		# cumuler plusieurs. Le bouton "Ajouter de l'engrais" se désactive aussi

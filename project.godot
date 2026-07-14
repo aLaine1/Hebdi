@@ -20,6 +20,7 @@ config/icon="res://icon.svg"
 EventBus="*res://autoload/event_bus.gd"
 ContentDB="*res://autoload/content_db.gd"
 SaveManager="*res://autoload/save_manager.gd"
+InventoryService="*res://autoload/inventory_service.gd"
 HabitService="*res://autoload/habit_service.gd"
 ReminderService="*res://autoload/reminder_service.gd"
 
