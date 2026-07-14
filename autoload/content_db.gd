@@ -64,6 +64,7 @@ func _discover_varieties() -> VarietyDatabase:
 			var variety := PlantVarietyDef.new()
 			variety.id = variety_id
 			variety.category_id = category_def.id
+			variety.rarity = PlantVarietyDef.rarity_from_string(SpriteLibrary.get_rarity_string(variety_id))
 			db.varieties.append(variety)
 	return db
 

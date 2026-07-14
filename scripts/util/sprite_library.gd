@@ -21,11 +21,13 @@ const _PATH_FORMATS: Array[String] = [
 	"res://assets/sprites/%s/stage%d.png",
 ]
 const _NAME_PATH := "res://assets/sprites/%s/name.txt"
+const _RARITY_PATH := "res://assets/sprites/%s/rarity.txt"
 
 ## Caches par clé (y compris les absences, mémorisées comme null/"") pour
 ## éviter de refaire des accès disque à chaque redraw.
 static var _cache: Dictionary = {}
 static var _name_cache: Dictionary = {}
+static var _rarity_cache: Dictionary = {}
 
 static func get_stage_texture(variety_id: String, stage: int) -> Texture2D:
 	if variety_id.is_empty() or stage < 1:
@@ -87,3 +89,20 @@ static func get_display_name(variety_id: String) -> String:
 			display_name = file.get_as_text().strip_edges()
 	_name_cache[variety_id] = display_name
 	return display_name
+
+## Contenu brut de rarity.txt ("commune", "peu_commune", "rare", "epique"),
+## déposé au même endroit que name.txt/stage_N.png. Retourne "" si absent —
+## voir PlantVarietyDef.rarity_from_string() pour le repli sur COMMON.
+static func get_rarity_string(variety_id: String) -> String:
+	if variety_id.is_empty():
+		return ""
+	if _rarity_cache.has(variety_id):
+		return _rarity_cache[variety_id]
+	var rarity := ""
+	var path: String = _RARITY_PATH % variety_id
+	if FileAccess.file_exists(path):
+		var file := FileAccess.open(path, FileAccess.READ)
+		if file:
+			rarity = file.get_as_text().strip_edges()
+	_rarity_cache[variety_id] = rarity
+	return rarity

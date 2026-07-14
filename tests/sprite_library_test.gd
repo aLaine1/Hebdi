@@ -36,3 +36,20 @@ func test_discover_variety_ids_unknown_prefix_returns_empty() -> void:
 func test_content_db_variety_database_includes_all_flowers() -> void:
 	var flowers := ContentDB.variety_database.get_by_category("sport")
 	is_true(flowers.size() >= 8, "ContentDB expose les 8 fleurs découvertes, pas seulement un sous-ensemble figé")
+
+func test_get_rarity_string_missing_returns_empty() -> void:
+	eq(SpriteLibrary.get_rarity_string("flower_001"), "", "pas de rarity.txt déposé sur le lot pilote -> \"\"")
+
+func test_rarity_from_string_defaults_to_common() -> void:
+	eq(PlantVarietyDef.rarity_from_string(""), PlantVarietyDef.Rarity.COMMON, "pas de rarity.txt -> commune")
+	eq(PlantVarietyDef.rarity_from_string("valeur_invalide"), PlantVarietyDef.Rarity.COMMON, "valeur non reconnue -> commune")
+
+func test_rarity_from_string_parses_known_values() -> void:
+	eq(PlantVarietyDef.rarity_from_string("commune"), PlantVarietyDef.Rarity.COMMON, "commune")
+	eq(PlantVarietyDef.rarity_from_string("peu_commune"), PlantVarietyDef.Rarity.UNCOMMON, "peu_commune")
+	eq(PlantVarietyDef.rarity_from_string("rare"), PlantVarietyDef.Rarity.RARE, "rare")
+	eq(PlantVarietyDef.rarity_from_string("epique"), PlantVarietyDef.Rarity.EPIC, "epique")
+
+func test_content_db_variety_defaults_to_common_rarity() -> void:
+	var v := ContentDB.get_variety("flower_001")
+	eq(v.rarity, PlantVarietyDef.Rarity.COMMON, "aucun rarity.txt déposé pour le lot pilote -> commune par défaut")

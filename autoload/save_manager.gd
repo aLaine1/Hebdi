@@ -4,7 +4,7 @@ extends Node
 ## dans un script ne doit jamais rendre une sauvegarde existante illisible.
 
 const SAVE_PATH := "user://save.json"
-const SCHEMA_VERSION := 1
+const SCHEMA_VERSION := 2
 
 var data: Dictionary = {}
 
@@ -46,13 +46,43 @@ func _default_data() -> Dictionary:
 		"badge_currency": 0,
 		"rewards_redeemed": [],
 		"settings": {"reminder_hour": 19, "reminder_minute": 0},
+		# Économie du revamp récompenses (design_v3_reward_system.md) — voir
+		# docs/reward_revamp_phase0_inspection.md.
+		"gold_currency": 0,
+		"inventory": {},               # variety_id -> quantité récoltée en stock
+		"seed_shop": {},                # category_id -> {"locked": bool, "pending_seed_variety_id": String}
+		"market": {"week_id": "", "prices": {}},  # prix figés pour la semaine ISO courante
+		"quests": {"active": [], "completed": []},
+		"achievements": {},             # achievement_id -> date de déblocage (String)
 	}
 
+## Étape par incrément de SCHEMA_VERSION, jamais rétroactive : une save migrée
+## une fois ne repasse pas par une étape déjà appliquée à un run précédent.
 func _migrate(raw: Dictionary) -> Dictionary:
-	# TODO: ajouter une étape par incrément de SCHEMA_VERSION quand le schéma évolue.
-	if not raw.has("schema_version"):
-		raw["schema_version"] = SCHEMA_VERSION
+	var version: int = int(raw.get("schema_version", 1))
+
+	if version < 2:
+		_migrate_v1_to_v2(raw)
+		version = 2
+
+	raw["schema_version"] = version
+
+	# Filet de sécurité, pas un substitut à la migration versionnée ci-dessus :
+	# une clé top-level manquante même à la version courante (save corrompue,
+	# édition manuelle) ne doit jamais faire planter le jeu.
 	for key in _default_data():
 		if not raw.has(key):
 			raw[key] = _default_data()[key]
 	return raw
+
+## V1 -> V2 : ajout de l'économie du revamp récompenses (Pièces d'or,
+## inventaire, marché, graines boutique, quêtes, succès). Une save V1 n'a
+## aucun de ces champs ; l'herbier et les badges V1 restent intacts tels
+## quels (migrés en succès à la Phase 9, pas ici).
+func _migrate_v1_to_v2(raw: Dictionary) -> void:
+	raw["gold_currency"] = 0
+	raw["inventory"] = {}
+	raw["seed_shop"] = {}
+	raw["market"] = {"week_id": "", "prices": {}}
+	raw["quests"] = {"active": [], "completed": []}
+	raw["achievements"] = {}
