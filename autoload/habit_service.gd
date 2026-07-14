@@ -356,18 +356,13 @@ func _record_week_history(category_id: String, week_id: String, completions: int
 	})
 
 func _new_cycle_state(category_id: String, category_def: CategoryDef, cycle_id: String, previous_state: Dictionary = {}) -> Dictionary:
-	# Seules les variétés déjà COMPLÈTES sortent du tirage — une incomplète
-	# doit pouvoir retomber au hasard pour laisser une chance de la finir
-	# (doc 3.3 : "elle pourra être complétée si l'utilisateur retombe sur sa
-	# graine aléatoirement une semaine suivante").
-	var completed_ids: Array = SaveManager.data["herbarium"].filter(
-		func(entry: Dictionary) -> bool: return entry["status"] == "complete"
-	).map(func(entry: Dictionary) -> String: return entry["variety_id"])
-	var candidates := ContentDB.get_uncompleted_varieties(category_id, completed_ids)
-	# Collection complète (doc 4.3) : en attendant les saisons V2, on retire
-	# simplement du pool de variétés déjà obtenues plutôt que de bloquer le tirage.
-	var pool: Array[PlantVarietyDef] = candidates if not candidates.is_empty() \
-		else ContentDB.variety_database.get_by_category(category_id)
+	# Graine achetée en boutique (design v3 §5) : remplace le tirage commun
+	# pour CE cycle si un achat est en attente pour cette catégorie, et
+	# réactive au passage l'onglet boutique (voir SeedShopService.consume_pending_seed).
+	# Sinon, comportement inchangé : tirage uniforme dans le pool commun.
+	var variety_id := SeedShopService.consume_pending_seed(category_id)
+	if variety_id.is_empty():
+		variety_id = _draw_common_variety(category_id)
 
 	var previous_count := 0
 	var last_heatmap_week_id := IsoWeek.current_week_id() if category_def.cycle_period == CategoryDef.CyclePeriod.MONTH else cycle_id
@@ -377,10 +372,38 @@ func _new_cycle_state(category_id: String, category_def: CategoryDef, cycle_id: 
 
 	return {
 		"cycle_id": cycle_id,
-		"variety_id": pool[randi() % pool.size()].id if not pool.is_empty() else "",
+		"variety_id": variety_id,
 		"stage": 0,
 		"periods_watered": [],
 		"fertilizer": 0,
 		"complete_cycles_count": previous_count,
 		"last_heatmap_week_id": last_heatmap_week_id,
 	}
+
+## Variety_id déjà marqués "complete" dans l'Herbier — pool partagé par le
+## tirage commun ci-dessous et par SeedShopService (tirage au sein d'un
+## palier de rareté acheté) : les deux excluent les variétés déjà obtenues
+## pour laisser une chance aux incomplètes (doc 3.3).
+func completed_variety_ids() -> Array:
+	return SaveManager.data["herbarium"].filter(
+		func(entry: Dictionary) -> bool: return entry["status"] == "complete"
+	).map(func(entry: Dictionary) -> String: return entry["variety_id"])
+
+## Pool commun (doc 4.2, design v3 §5) : tirage uniforme parmi les variétés de
+## rareté "commune" de la catégorie pas encore complétées — les paliers de
+## rareté supérieure ne sont obtenables que via une graine achetée en
+## boutique (voir SeedShopService), jamais par ce tirage gratuit. Seules les
+## variétés déjà COMPLÈTES sortent du tirage — une incomplète doit pouvoir
+## retomber au hasard pour laisser une chance de la finir (doc 3.3 : "elle
+## pourra être complétée si l'utilisateur retombe sur sa graine aléatoirement
+## une semaine suivante"). Collection complète (doc 4.3) : en attendant les
+## saisons V2, on retire simplement du pool de variétés communes déjà
+## obtenues plutôt que de bloquer le tirage.
+func _draw_common_variety(category_id: String) -> String:
+	var completed_ids := completed_variety_ids()
+	var common_pool: Array = ContentDB.variety_database.get_by_category(category_id).filter(
+		func(v: PlantVarietyDef) -> bool: return v.rarity == PlantVarietyDef.Rarity.COMMON
+	)
+	var candidates: Array = common_pool.filter(func(v: PlantVarietyDef) -> bool: return not completed_ids.has(v.id))
+	var pool: Array = candidates if not candidates.is_empty() else common_pool
+	return pool[randi() % pool.size()].id if not pool.is_empty() else ""

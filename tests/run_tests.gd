@@ -13,6 +13,7 @@ const SUITES: Array = [
 	preload("res://tests/inventory_service_test.gd"),
 	preload("res://tests/market_service_test.gd"),
 	preload("res://tests/bouquet_service_test.gd"),
+	preload("res://tests/seed_shop_service_test.gd"),
 ]
 
 func _ready() -> void:
