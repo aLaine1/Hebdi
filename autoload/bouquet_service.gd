@@ -56,24 +56,16 @@ func compute_value(variety_ids: Array, accessory_bonus: float = 1.0) -> float:
 
 	return total * diversity_multiplier * accessory_bonus
 
-## Vend la composition : vérifie le stock agrégé (une composition peut
-## répéter une même variété) puis retire tout de l'InventoryService et
-## crédite l'or à la valeur calculée. Tout ou rien : refuse sans rien retirer
-## si le stock est insuffisant ne serait-ce que pour une des variétés.
+## Vend la composition : retire tout de l'InventoryService (tout ou rien, voir
+## InventoryService.remove_composition) et crédite l'or à la valeur calculée.
 func sell_bouquet(variety_ids: Array, accessory_bonus: float = 1.0) -> bool:
 	if not is_valid_composition(variety_ids):
 		return false
 
-	var required: Dictionary = {}
-	for variety_id in variety_ids:
-		required[variety_id] = required.get(variety_id, 0) + 1
-	for variety_id in required:
-		if InventoryService.get_quantity(variety_id) < required[variety_id]:
-			return false
-
 	var value := compute_value(variety_ids, accessory_bonus)
-	for variety_id in required:
-		InventoryService.remove_item(variety_id, required[variety_id])
+	if not InventoryService.remove_composition(variety_ids):
+		return false
+
 	SaveManager.data["gold_currency"] += int(round(value))
 	SaveManager.save_data()
 	return true

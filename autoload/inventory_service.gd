@@ -36,3 +36,19 @@ func remove_item(variety_id: String, quantity: int = 1) -> bool:
 
 func get_all() -> Dictionary:
 	return SaveManager.data["inventory"].duplicate()
+
+## Retire toute une composition (une même variété peut apparaître plusieurs
+## fois) d'un coup, tout ou rien : si le stock est insuffisant ne serait-ce
+## que pour une des variétés, rien n'est retiré. Partagé par BouquetService
+## (vente) et QuestService (remise au client) pour ne pas dupliquer cette
+## vérification agrégée à chaque appelant.
+func remove_composition(variety_ids: Array) -> bool:
+	var required: Dictionary = {}
+	for variety_id in variety_ids:
+		required[variety_id] = required.get(variety_id, 0) + 1
+	for variety_id in required:
+		if get_quantity(variety_id) < required[variety_id]:
+			return false
+	for variety_id in required:
+		remove_item(variety_id, required[variety_id])
+	return true
