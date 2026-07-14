@@ -4,7 +4,7 @@ extends Node
 ## dans un script ne doit jamais rendre une sauvegarde existante illisible.
 
 const SAVE_PATH := "user://save.json"
-const SCHEMA_VERSION := 3
+const SCHEMA_VERSION := 4
 
 var data: Dictionary = {}
 
@@ -55,6 +55,7 @@ func _default_data() -> Dictionary:
 		"quests": {"active": [], "completed": []},
 		"achievements": {},             # achievement_id -> date de déblocage (String)
 		"owned_accessories": [],        # accessory_id[] — jamais consommé, jamais vendable
+		"odd_jobs": {"day": "", "job_id": "", "completed": false},  # petit boulot du jour (design v3 §8)
 	}
 
 ## Étape par incrément de SCHEMA_VERSION, jamais rétroactive : une save migrée
@@ -69,6 +70,10 @@ func _migrate(raw: Dictionary) -> Dictionary:
 	if version < 3:
 		_migrate_v2_to_v3(raw)
 		version = 3
+
+	if version < 4:
+		_migrate_v3_to_v4(raw)
+		version = 4
 
 	raw["schema_version"] = version
 
@@ -96,3 +101,8 @@ func _migrate_v1_to_v2(raw: Dictionary) -> void:
 ## l'inventaire de plantes (jamais vendable, voir AccessoryService).
 func _migrate_v2_to_v3(raw: Dictionary) -> void:
 	raw["owned_accessories"] = []
+
+## V3 -> V4 : ajout du petit boulot quotidien (design v3 §8), indépendant des
+## 3 catégories principales.
+func _migrate_v3_to_v4(raw: Dictionary) -> void:
+	raw["odd_jobs"] = {"day": "", "job_id": "", "completed": false}

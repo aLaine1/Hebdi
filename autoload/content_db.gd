@@ -36,12 +36,23 @@ const ACCESSORY_PATHS: Array[String] = [
 	"res://data/accessories/panier_accessoire.tres",
 	"res://data/accessories/emballage.tres",
 ]
+## Petits boulots quotidiens (design v3 §8) — indépendants des 3 catégories
+## principales, aucun bonus/coût à calibrer ici (juste une petite récompense
+## fixe, voir OddJobService).
+const ODD_JOB_PATHS: Array[String] = [
+	"res://data/odd_jobs/lecture.tres",
+	"res://data/odd_jobs/hydratation.tres",
+	"res://data/odd_jobs/meditation.tres",
+	"res://data/odd_jobs/etirement.tres",
+	"res://data/odd_jobs/marche.tres",
+]
 
 var categories: Dictionary = {}   # id -> CategoryDef
 var variety_database: VarietyDatabase
 var rewards: Dictionary = {}      # id -> RewardDef
 var badges: Dictionary = {}       # id -> BadgeDef
 var accessories: Dictionary = {}  # id -> AccessoryDef
+var odd_jobs: Dictionary = {}     # id -> OddJobDef
 
 func _ready() -> void:
 	for path in CATEGORY_PATHS:
@@ -61,6 +72,10 @@ func _ready() -> void:
 	for path in ACCESSORY_PATHS:
 		var def: AccessoryDef = load(path)
 		accessories[def.id] = def
+
+	for path in ODD_JOB_PATHS:
+		var def: OddJobDef = load(path)
+		odd_jobs[def.id] = def
 
 ## Construit le catalogue de variétés en sondant assets/sprites/ (voir
 ## SpriteLibrary.discover_variety_ids) plutôt qu'en chargeant un manifeste
@@ -110,3 +125,9 @@ func get_accessories() -> Array:
 
 func get_accessory(id: String) -> AccessoryDef:
 	return accessories.get(id)
+
+func get_odd_jobs() -> Array:
+	return odd_jobs.values()
+
+func get_odd_job(id: String) -> OddJobDef:
+	return odd_jobs.get(id)
