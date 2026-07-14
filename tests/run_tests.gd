@@ -11,6 +11,7 @@ const SUITES: Array = [
 	preload("res://tests/sprite_library_test.gd"),
 	preload("res://tests/save_manager_test.gd"),
 	preload("res://tests/inventory_service_test.gd"),
+	preload("res://tests/market_service_test.gd"),
 ]
 
 func _ready() -> void:
