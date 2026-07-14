@@ -1,11 +1,11 @@
 extends TestCase
 
 ## Tests de la migration de sauvegarde (autoload/save_manager.gd), surtout
-## V1 -> V2 (économie du revamp récompenses, voir
+## V1 -> V3 (économie du revamp récompenses, voir
 ## docs/reward_revamp_phase0_inspection.md) : une save existante ne doit
 ## jamais perdre de données ni planter quand de nouveaux champs apparaissent.
 
-func test_v1_save_migrates_to_v2_with_safe_defaults() -> void:
+func test_v1_save_migrates_to_latest_with_safe_defaults() -> void:
 	var raw := {
 		"schema_version": 1,
 		"categories": {"sport": {"stage": 2}},
@@ -18,13 +18,14 @@ func test_v1_save_migrates_to_v2_with_safe_defaults() -> void:
 	}
 	var migrated := SaveManager._migrate(raw)
 
-	eq(migrated["schema_version"], 2, "version relevée à 2")
+	eq(migrated["schema_version"], 3, "version relevée à la dernière (3)")
 	eq(migrated["gold_currency"], 0, "monnaie neuve à 0")
 	eq(migrated["inventory"], {}, "inventaire neuf vide")
 	eq(migrated["seed_shop"], {}, "graines boutique neuves déverrouillées")
 	eq(migrated["market"], {"week_id": "", "prices": {}}, "marché neuf vide")
 	eq(migrated["quests"], {"active": [], "completed": []}, "quêtes neuves vides")
 	eq(migrated["achievements"], {}, "succès neufs vides")
+	eq(migrated["owned_accessories"], [], "accessoires neufs vides")
 
 	# Rien de V1 n'est perdu (principe "jamais punitif").
 	eq(migrated["herbarium"], [{"variety_id": "flower_001"}], "herbier V1 intact")
@@ -32,12 +33,37 @@ func test_v1_save_migrates_to_v2_with_safe_defaults() -> void:
 	eq(migrated["badge_currency"], 2, "monnaie de badge V1 intacte")
 	eq(migrated["categories"]["sport"]["stage"], 2, "progression de catégorie V1 intacte")
 
+func test_v2_save_migrates_to_v3_without_resetting_v2_fields() -> void:
+	var raw := {
+		"schema_version": 2,
+		"categories": {},
+		"herbarium": [],
+		"weekly_history": {},
+		"badges": {},
+		"badge_currency": 0,
+		"rewards_redeemed": [],
+		"settings": {"reminder_hour": 19, "reminder_minute": 0},
+		"gold_currency": 77,
+		"inventory": {"flower_001": 3},
+		"seed_shop": {},
+		"market": {"week_id": "2026-W02", "prices": {"flower_001": 12.0}},
+		"quests": {"active": [], "completed": []},
+		"achievements": {},
+	}
+	var migrated := SaveManager._migrate(raw)
+
+	eq(migrated["schema_version"], 3, "version relevée à 3")
+	eq(migrated["owned_accessories"], [], "accessoires neufs vides")
+	eq(migrated["gold_currency"], 77, "or V2 intact")
+	eq(migrated["inventory"], {"flower_001": 3}, "inventaire V2 intact")
+	eq(migrated["market"], {"week_id": "2026-W02", "prices": {"flower_001": 12.0}}, "marché V2 intact")
+
 func test_migration_is_idempotent_on_already_migrated_save() -> void:
 	var raw := SaveManager._default_data()
 	raw["gold_currency"] = 42
 	var migrated := SaveManager._migrate(raw)
-	eq(migrated["schema_version"], 2, "reste à 2")
-	eq(migrated["gold_currency"], 42, "ne réinitialise pas une save déjà en V2")
+	eq(migrated["schema_version"], 3, "reste à 3")
+	eq(migrated["gold_currency"], 42, "ne réinitialise pas une save déjà à jour")
 
 func test_missing_top_level_key_falls_back_to_default() -> void:
 	var raw := SaveManager._default_data()

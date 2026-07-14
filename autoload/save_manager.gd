@@ -4,7 +4,7 @@ extends Node
 ## dans un script ne doit jamais rendre une sauvegarde existante illisible.
 
 const SAVE_PATH := "user://save.json"
-const SCHEMA_VERSION := 2
+const SCHEMA_VERSION := 3
 
 var data: Dictionary = {}
 
@@ -50,10 +50,11 @@ func _default_data() -> Dictionary:
 		# docs/reward_revamp_phase0_inspection.md.
 		"gold_currency": 0,
 		"inventory": {},               # variety_id -> quantité récoltée en stock
-		"seed_shop": {},                # category_id -> {"locked": bool, "pending_seed_variety_id": String}
+		"seed_shop": {},                # category_id -> {"locked": bool, "pending_rarity": int}
 		"market": {"week_id": "", "prices": {}},  # prix figés pour la semaine ISO courante
 		"quests": {"active": [], "completed": []},
 		"achievements": {},             # achievement_id -> date de déblocage (String)
+		"owned_accessories": [],        # accessory_id[] — jamais consommé, jamais vendable
 	}
 
 ## Étape par incrément de SCHEMA_VERSION, jamais rétroactive : une save migrée
@@ -64,6 +65,10 @@ func _migrate(raw: Dictionary) -> Dictionary:
 	if version < 2:
 		_migrate_v1_to_v2(raw)
 		version = 2
+
+	if version < 3:
+		_migrate_v2_to_v3(raw)
+		version = 3
 
 	raw["schema_version"] = version
 
@@ -86,3 +91,8 @@ func _migrate_v1_to_v2(raw: Dictionary) -> void:
 	raw["market"] = {"week_id": "", "prices": {}}
 	raw["quests"] = {"active": [], "completed": []}
 	raw["achievements"] = {}
+
+## V2 -> V3 : ajout de l'inventaire d'accessoires (design v3 §6), séparé de
+## l'inventaire de plantes (jamais vendable, voir AccessoryService).
+func _migrate_v2_to_v3(raw: Dictionary) -> void:
+	raw["owned_accessories"] = []

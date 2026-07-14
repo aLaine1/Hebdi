@@ -29,11 +29,19 @@ const BADGE_PATHS: Array[String] = [
 	"res://data/badges/panier.tres",
 	"res://data/badges/verger.tres",
 ]
+## Accessoires de personnalisation (design v3 §6) — coûts/bonus indicatifs,
+## [POINT OUVERT] à calibrer (design v3 §13).
+const ACCESSORY_PATHS: Array[String] = [
+	"res://data/accessories/ruban.tres",
+	"res://data/accessories/panier_accessoire.tres",
+	"res://data/accessories/emballage.tres",
+]
 
 var categories: Dictionary = {}   # id -> CategoryDef
 var variety_database: VarietyDatabase
 var rewards: Dictionary = {}      # id -> RewardDef
 var badges: Dictionary = {}       # id -> BadgeDef
+var accessories: Dictionary = {}  # id -> AccessoryDef
 
 func _ready() -> void:
 	for path in CATEGORY_PATHS:
@@ -49,6 +57,10 @@ func _ready() -> void:
 	for path in BADGE_PATHS:
 		var def: BadgeDef = load(path)
 		badges[def.id] = def
+
+	for path in ACCESSORY_PATHS:
+		var def: AccessoryDef = load(path)
+		accessories[def.id] = def
 
 ## Construit le catalogue de variétés en sondant assets/sprites/ (voir
 ## SpriteLibrary.discover_variety_ids) plutôt qu'en chargeant un manifeste
@@ -92,3 +104,9 @@ func get_badge_for_category(category_id: String) -> BadgeDef:
 		if badge.category_id == category_id:
 			return badge
 	return null
+
+func get_accessories() -> Array:
+	return accessories.values()
+
+func get_accessory(id: String) -> AccessoryDef:
+	return accessories.get(id)
