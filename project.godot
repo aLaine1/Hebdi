@@ -27,6 +27,7 @@ BouquetService="*res://autoload/bouquet_service.gd"
 SeedShopService="*res://autoload/seed_shop_service.gd"
 QuestService="*res://autoload/quest_service.gd"
 OddJobService="*res://autoload/odd_job_service.gd"
+DecorationService="*res://autoload/decoration_service.gd"
 HabitService="*res://autoload/habit_service.gd"
 ReminderService="*res://autoload/reminder_service.gd"
 

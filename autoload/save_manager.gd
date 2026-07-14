@@ -4,7 +4,7 @@ extends Node
 ## dans un script ne doit jamais rendre une sauvegarde existante illisible.
 
 const SAVE_PATH := "user://save.json"
-const SCHEMA_VERSION := 4
+const SCHEMA_VERSION := 5
 
 var data: Dictionary = {}
 
@@ -56,6 +56,8 @@ func _default_data() -> Dictionary:
 		"achievements": {},             # achievement_id -> date de déblocage (String)
 		"owned_accessories": [],        # accessory_id[] — jamais consommé, jamais vendable
 		"odd_jobs": {"day": "", "job_id": "", "completed": false},  # petit boulot du jour (design v3 §8)
+		"owned_decorations": [],        # decoration_id[] — jamais vendable, sink cosmétique pur
+		"equipped_decorations": {},      # slot (int) -> decoration_id équipé
 	}
 
 ## Étape par incrément de SCHEMA_VERSION, jamais rétroactive : une save migrée
@@ -74,6 +76,10 @@ func _migrate(raw: Dictionary) -> Dictionary:
 	if version < 4:
 		_migrate_v3_to_v4(raw)
 		version = 4
+
+	if version < 5:
+		_migrate_v4_to_v5(raw)
+		version = 5
 
 	raw["schema_version"] = version
 
@@ -106,3 +112,9 @@ func _migrate_v2_to_v3(raw: Dictionary) -> void:
 ## 3 catégories principales.
 func _migrate_v3_to_v4(raw: Dictionary) -> void:
 	raw["odd_jobs"] = {"day": "", "job_id": "", "completed": false}
+
+## V4 -> V5 : ajout des décorations de jardin (design v3 §9), sink cosmétique
+## sans impact gameplay.
+func _migrate_v4_to_v5(raw: Dictionary) -> void:
+	raw["owned_decorations"] = []
+	raw["equipped_decorations"] = {}

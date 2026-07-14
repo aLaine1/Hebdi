@@ -46,6 +46,16 @@ const ODD_JOB_PATHS: Array[String] = [
 	"res://data/odd_jobs/etirement.tres",
 	"res://data/odd_jobs/marche.tres",
 ]
+## Décorations de jardin (design v3 §9) — sink cosmétique pur, sans impact
+## gameplay. Coûts indicatifs, [POINT OUVERT] à calibrer (design v3 §13).
+const DECORATION_PATHS: Array[String] = [
+	"res://data/decorations/cloture_bois.tres",
+	"res://data/decorations/cloture_pierre.tres",
+	"res://data/decorations/chemin_gravier.tres",
+	"res://data/decorations/chemin_dalles.tres",
+	"res://data/decorations/theme_printemps.tres",
+	"res://data/decorations/theme_automne.tres",
+]
 
 var categories: Dictionary = {}   # id -> CategoryDef
 var variety_database: VarietyDatabase
@@ -53,6 +63,7 @@ var rewards: Dictionary = {}      # id -> RewardDef
 var badges: Dictionary = {}       # id -> BadgeDef
 var accessories: Dictionary = {}  # id -> AccessoryDef
 var odd_jobs: Dictionary = {}     # id -> OddJobDef
+var decorations: Dictionary = {}  # id -> DecorationDef
 
 func _ready() -> void:
 	for path in CATEGORY_PATHS:
@@ -76,6 +87,10 @@ func _ready() -> void:
 	for path in ODD_JOB_PATHS:
 		var def: OddJobDef = load(path)
 		odd_jobs[def.id] = def
+
+	for path in DECORATION_PATHS:
+		var def: DecorationDef = load(path)
+		decorations[def.id] = def
 
 ## Construit le catalogue de variétés en sondant assets/sprites/ (voir
 ## SpriteLibrary.discover_variety_ids) plutôt qu'en chargeant un manifeste
@@ -131,3 +146,12 @@ func get_odd_jobs() -> Array:
 
 func get_odd_job(id: String) -> OddJobDef:
 	return odd_jobs.get(id)
+
+func get_decorations() -> Array:
+	return decorations.values()
+
+func get_decorations_for_slot(slot: DecorationDef.Slot) -> Array:
+	return decorations.values().filter(func(d: DecorationDef) -> bool: return d.slot == slot)
+
+func get_decoration(id: String) -> DecorationDef:
+	return decorations.get(id)
