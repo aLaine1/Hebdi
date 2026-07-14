@@ -4,7 +4,7 @@ extends Node
 ## dans un script ne doit jamais rendre une sauvegarde existante illisible.
 
 const SAVE_PATH := "user://save.json"
-const SCHEMA_VERSION := 5
+const SCHEMA_VERSION := 6
 
 var data: Dictionary = {}
 
@@ -58,6 +58,12 @@ func _default_data() -> Dictionary:
 		"odd_jobs": {"day": "", "job_id": "", "completed": false},  # petit boulot du jour (design v3 §8)
 		"owned_decorations": [],        # decoration_id[] — jamais vendable, sink cosmétique pur
 		"equipped_decorations": {},      # slot (int) -> decoration_id équipé
+		"stats": {                       # compteurs vie entière pour AchievementService (design v3 §10)
+			"total_harvests": 0,
+			"first_launch_date": IsoWeek.today_date_string(),
+			"total_gold_earned": 0,
+			"max_bouquet_diversity_sold": 0,
+		},
 	}
 
 ## Étape par incrément de SCHEMA_VERSION, jamais rétroactive : une save migrée
@@ -80,6 +86,10 @@ func _migrate(raw: Dictionary) -> Dictionary:
 	if version < 5:
 		_migrate_v4_to_v5(raw)
 		version = 5
+
+	if version < 6:
+		_migrate_v5_to_v6(raw)
+		version = 6
 
 	raw["schema_version"] = version
 
@@ -118,3 +128,40 @@ func _migrate_v3_to_v4(raw: Dictionary) -> void:
 func _migrate_v4_to_v5(raw: Dictionary) -> void:
 	raw["owned_decorations"] = []
 	raw["equipped_decorations"] = {}
+
+## V5 -> V6 : ajout des compteurs de succès (design v3 §10) et reversement
+## des 3 anciens badges (Bouquet/Panier/Verger, design v2 §7.1) en succès
+## équivalents DÉJÀ débloqués, pour ne pas perdre la progression des joueurs
+## existants — un badge obtenu au moins une fois (peu importe le nombre de
+## fois, les succès ne comptent pas les répétitions) devient un succès
+## débloqué du même id. `badges`/`badge_currency` restent en base tels quels,
+## en lecture seule côté ancien système, non repris comme monnaie active.
+## `total_gold_earned` part du solde actuel comme plancher raisonnable (au
+## minimum ce qu'il reste a été gagné) ; `first_launch_date` ne peut pas être
+## reconstitué pour une save déjà ancienne, on retient la date de migration
+## plutôt que d'inventer une ancienneté.
+func _migrate_v5_to_v6(raw: Dictionary) -> void:
+	var today := IsoWeek.today_date_string()
+	var achievements: Dictionary = raw.get("achievements", {})
+	var badges: Dictionary = raw.get("badges", {})
+	for badge_id in ["bouquet", "panier", "verger"]:
+		if int(badges.get(badge_id, 0)) >= 1 and not achievements.has(badge_id):
+			achievements[badge_id] = today
+	raw["achievements"] = achievements
+
+	raw["stats"] = {
+		"total_harvests": 0,
+		"first_launch_date": today,
+		"total_gold_earned": int(raw.get("gold_currency", 0)),
+		"max_bouquet_diversity_sold": 0,
+	}
+
+## Crédite amount Pièces d'or ET le compteur vie entière (design v3 §10,
+## GOLD_MILESTONE se base sur le cumulé, pas le solde courant) — point de
+## passage unique pour tout gain d'or, à utiliser à la place d'une mutation
+## directe de gold_currency partout où de l'or est GAGNÉ (pas dépensé : les
+## achats continuent de décrémenter gold_currency directement, la dépense ne
+## réduit jamais ce qui a été gagné).
+func add_gold(amount: int) -> void:
+	data["gold_currency"] += amount
+	data["stats"]["total_gold_earned"] += amount

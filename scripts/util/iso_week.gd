@@ -48,6 +48,20 @@ static func current_month_id() -> String:
 	var dt := _now_datetime()
 	return "%04d-%02d" % [dt["year"], dt["month"]]
 
+## Nombre de jours entre deux dates "YYYY-MM-DD" (négatif si from_date est
+## après to_date) — utilisé pour l'ancienneté (design v3 §10). Midi par
+## défaut comme le reste du fichier, pour ne jamais tomber sur un jour voisin
+## à cause d'un changement d'heure.
+static func days_between(from_date: String, to_date: String) -> int:
+	return int(round((_unix_for_date_string(to_date) - _unix_for_date_string(from_date)) / 86400.0))
+
+static func _unix_for_date_string(date_string: String) -> float:
+	var parts := date_string.split("-")
+	return Time.get_unix_time_from_datetime_dict({
+		"year": int(parts[0]), "month": int(parts[1]), "day": int(parts[2]),
+		"hour": 12, "minute": 0, "second": 0,
+	})
+
 static func week_id_for_date(year: int, month: int, day: int) -> String:
 	var unix := Time.get_unix_time_from_datetime_dict({
 		"year": year, "month": month, "day": day, "hour": 12, "minute": 0, "second": 0

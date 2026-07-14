@@ -95,9 +95,10 @@ func complete_quest(variety_ids: Array, accessory_id: String = "") -> bool:
 	if not InventoryService.remove_composition(variety_ids):
 		return false
 
-	SaveManager.data["gold_currency"] += int(quest["reward_gold"])
+	SaveManager.add_gold(int(quest["reward_gold"]))
 	SaveManager.data["quests"]["active"].erase(quest)
 	SaveManager.data["quests"]["completed"].append(quest)
 	SaveManager.save_data()
+	AchievementService.check_all()
 	ensure_active_quest(category_id)
 	return true

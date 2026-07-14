@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="AchievementDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/achievement_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "recolte_10"
+display_name = "10 récoltes"
+trigger = 0
+threshold = 10

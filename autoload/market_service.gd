@@ -51,8 +51,9 @@ func sell(variety_id: String, quantity: int = 1) -> bool:
 	if not InventoryService.remove_item(variety_id, quantity):
 		return false
 	var total: int = int(round(get_current_price(variety_id) * quantity))
-	SaveManager.data["gold_currency"] += total
+	SaveManager.add_gold(total)
 	SaveManager.save_data()
+	AchievementService.check_all()
 	return true
 
 func _ensure_current_week_prices() -> void:

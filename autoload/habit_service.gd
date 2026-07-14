@@ -147,6 +147,10 @@ func _apply_watering(category_id: String, state: Dictionary, category_def: Categ
 			# Inventaire (design v3 §2) : en parallèle de l'Herbier, jamais à sa
 			# place — un item consommable de plus, sans toucher à l'Herbier.
 			InventoryService.add_item(state["variety_id"])
+			# Succès "récolte cumulée" (design v3 §10) : vie entière, jamais
+			# décrémenté (contrairement à complete_cycles_count, remis à 0 au
+			# franchissement d'un badge).
+			SaveManager.data["stats"]["total_harvests"] += 1
 	else:
 		# 1 bonus d'engrais MAXIMUM (la dorure est binaire) : impossible d'en
 		# cumuler plusieurs. Le bouton "Ajouter de l'engrais" se désactive aussi
@@ -165,14 +169,18 @@ func _apply_watering(category_id: String, state: Dictionary, category_def: Categ
 
 	SaveManager.save_data()
 	EventBus.habit_completed.emit(category_id)
+	AchievementService.check_all()
 
 ## À appeler au lancement/reprise de l'app pour chaque catégorie : détecte un
 ## changement de cycle (semaine ou mois), finalise le précédent, comble le
 ## heatmap hebdomadaire (doc : "l'historique affichera 0/3 pour les semaines
-## loupées" — jamais punitif, juste un fait), quel que soit le cycle.
+## loupées" — jamais punitif, juste un fait), quel que soit le cycle. Appelle
+## aussi AchievementService (ancienneté notamment, qui change chaque jour
+## même sans autre action du joueur).
 func check_week_rollover() -> void:
 	for category_id in ContentDB.categories.keys():
 		_ensure_current_cycle(category_id, ContentDB.get_category(category_id))
+	AchievementService.check_all()
 
 ## Les badges sont une monnaie unique et fongible (doc 7.2 : "coût en
 ## badges", pas de distinction de type à la dépense) ; `SaveManager.data["badges"]`

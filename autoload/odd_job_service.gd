@@ -39,9 +39,10 @@ func complete_today() -> bool:
 	if job == null:
 		return false
 
-	SaveManager.data["gold_currency"] += job.reward_gold
+	SaveManager.add_gold(job.reward_gold)
 	state["completed"] = true
 	SaveManager.save_data()
+	AchievementService.check_all()
 	return true
 
 ## Renouvelle le tirage si le jour a changé depuis la dernière visite —

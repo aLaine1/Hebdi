@@ -56,6 +56,24 @@ const DECORATION_PATHS: Array[String] = [
 	"res://data/decorations/theme_printemps.tres",
 	"res://data/decorations/theme_automne.tres",
 ]
+## Succès/titres (design v3 §10) — 2-3 paliers par type de déclencheur, voir
+## AchievementService pour l'évaluation. Les 3 anciens badges (bouquet/
+## panier/verger) ne sont PAS ici : ils sont repris tels quels comme succès
+## déjà débloqués lors de la migration de save (SaveManager._migrate_v5_to_v6),
+## pas comme du contenu réévalué en continu.
+const ACHIEVEMENT_PATHS: Array[String] = [
+	"res://data/achievements/recolte_10.tres",
+	"res://data/achievements/recolte_50.tres",
+	"res://data/achievements/anciennete_7j.tres",
+	"res://data/achievements/anciennete_30j.tres",
+	"res://data/achievements/pecule_100.tres",
+	"res://data/achievements/pecule_1000.tres",
+	"res://data/achievements/bouquet_complet.tres",
+	"res://data/achievements/herbier_50pct.tres",
+	"res://data/achievements/herbier_100pct.tres",
+	"res://data/achievements/client_1.tres",
+	"res://data/achievements/client_20.tres",
+]
 
 var categories: Dictionary = {}   # id -> CategoryDef
 var variety_database: VarietyDatabase
@@ -64,6 +82,7 @@ var badges: Dictionary = {}       # id -> BadgeDef
 var accessories: Dictionary = {}  # id -> AccessoryDef
 var odd_jobs: Dictionary = {}     # id -> OddJobDef
 var decorations: Dictionary = {}  # id -> DecorationDef
+var achievements: Dictionary = {} # id -> AchievementDef
 
 func _ready() -> void:
 	for path in CATEGORY_PATHS:
@@ -91,6 +110,10 @@ func _ready() -> void:
 	for path in DECORATION_PATHS:
 		var def: DecorationDef = load(path)
 		decorations[def.id] = def
+
+	for path in ACHIEVEMENT_PATHS:
+		var def: AchievementDef = load(path)
+		achievements[def.id] = def
 
 ## Construit le catalogue de variétés en sondant assets/sprites/ (voir
 ## SpriteLibrary.discover_variety_ids) plutôt qu'en chargeant un manifeste
@@ -155,3 +178,9 @@ func get_decorations_for_slot(slot: DecorationDef.Slot) -> Array:
 
 func get_decoration(id: String) -> DecorationDef:
 	return decorations.get(id)
+
+func get_achievements() -> Array:
+	return achievements.values()
+
+func get_achievement(id: String) -> AchievementDef:
+	return achievements.get(id)

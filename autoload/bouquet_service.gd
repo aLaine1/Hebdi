@@ -66,6 +66,14 @@ func sell_bouquet(variety_ids: Array, accessory_bonus: float = 1.0) -> bool:
 	if not InventoryService.remove_composition(variety_ids):
 		return false
 
-	SaveManager.data["gold_currency"] += int(round(value))
+	SaveManager.add_gold(int(round(value)))
+	# Succès "vente spécifique" (design v3 §10) : proxy = la plus grande
+	# diversité jamais vendue en une seule composition, jamais réinitialisé.
+	var distinct: Dictionary = {}
+	for variety_id in variety_ids:
+		distinct[variety_id] = true
+	var stats: Dictionary = SaveManager.data["stats"]
+	stats["max_bouquet_diversity_sold"] = max(int(stats["max_bouquet_diversity_sold"]), distinct.size())
 	SaveManager.save_data()
+	AchievementService.check_all()
 	return true
