@@ -104,3 +104,96 @@ func test_add_gold_credits_balance_and_lifetime_total() -> void:
 	SaveManager.add_gold(20)
 	eq(SaveManager.data["gold_currency"], 50, "solde courant cumulé")
 	eq(SaveManager.data["stats"]["total_gold_earned"], 50, "cumulé vie entière (succès GOLD_MILESTONE)")
+
+## Fixture représentative d'une vraie save V1 jouée depuis plusieurs semaines :
+## 3 catégories en progression (dont un arbre en cours), Herbier avec un
+## mélange de variétés complètes/incomplètes/dorées sur les 3 catégories,
+## historique hebdo rempli, les 3 badges avec des compteurs différents, et un
+## historique de récompenses réelles échangées (ancien système, désormais
+## inerte mais jamais supprimé) — Phase 11 (non-régression globale).
+func _realistic_v1_fixture() -> Dictionary:
+	return {
+		"schema_version": 1,
+		"categories": {
+			"sport": {
+				"cycle_id": "2026-W05", "variety_id": "flower_003", "stage": 2,
+				"periods_watered": ["2026-01-26", "2026-01-27"], "fertilizer": 0,
+				"complete_cycles_count": 3, "last_heatmap_week_id": "2026-W05",
+			},
+			"activity": {
+				"cycle_id": "2026-W05", "variety_id": "vegetable_002", "stage": 2,
+				"periods_watered": ["2026-01-26", "2026-01-28"], "fertilizer": 1,
+				"complete_cycles_count": 1, "last_heatmap_week_id": "2026-W05",
+			},
+			"lesson": {
+				"cycle_id": "2026-01", "variety_id": "tree_001", "stage": 4,
+				"periods_watered": ["2026-W02", "2026-W03", "2026-W04", "2026-W05"],
+				"fertilizer": 0, "complete_cycles_count": 0, "last_heatmap_week_id": "2026-W05",
+			},
+		},
+		"herbarium": [
+			{"variety_id": "flower_001", "category_id": "sport", "week_obtained": "2026-W02", "status": "complete", "stage": 3, "gilded": true},
+			{"variety_id": "flower_002", "category_id": "sport", "week_obtained": "2026-W03", "status": "complete", "stage": 3, "gilded": false},
+			{"variety_id": "flower_003", "category_id": "sport", "week_obtained": "2026-W05", "status": "incomplete", "stage": 2, "gilded": false},
+			{"variety_id": "vegetable_001", "category_id": "activity", "week_obtained": "2026-W04", "status": "complete", "stage": 2, "gilded": true},
+			{"variety_id": "tree_001", "category_id": "lesson", "week_obtained": "2026-01", "status": "complete", "stage": 4, "gilded": true},
+		],
+		"weekly_history": {
+			"sport": [
+				{"week_id": "2026-W02", "completions": 3, "target": 3, "completion_rate": 1.0},
+				{"week_id": "2026-W03", "completions": 3, "target": 3, "completion_rate": 1.0},
+				{"week_id": "2026-W04", "completions": 1, "target": 3, "completion_rate": 0.333},
+			],
+			"activity": [
+				{"week_id": "2026-W04", "completions": 2, "target": 2, "completion_rate": 1.0},
+			],
+		},
+		"badges": {"bouquet": 2, "panier": 1, "verger": 1},
+		"badge_currency": 4,
+		"rewards_redeemed": [
+			{"reward_id": "petit_plaisir", "date": "2026-01-15"},
+			{"reward_id": "moyen_plaisir", "date": "2026-01-22"},
+		],
+		"settings": {"reminder_hour": 20, "reminder_minute": 30},
+	}
+
+func test_realistic_v1_save_migrates_fully_without_data_loss() -> void:
+	var raw := _realistic_v1_fixture()
+	var migrated := SaveManager._migrate(raw)
+
+	eq(migrated["schema_version"], 6, "migrée jusqu'à la dernière version")
+
+	# Rien de V1 n'est perdu, quelle que soit la profondeur de la structure.
+	eq(migrated["categories"], raw["categories"], "progression des 3 catégories intacte")
+	eq(migrated["herbarium"].size(), 5, "les 5 entrées d'Herbier sont toutes présentes")
+	eq(migrated["herbarium"], raw["herbarium"], "Herbier byte-for-byte intact")
+	eq(migrated["weekly_history"], raw["weekly_history"], "historique hebdo intact")
+	eq(migrated["badges"], {"bouquet": 2, "panier": 1, "verger": 1}, "les 3 compteurs de badges intacts")
+	eq(migrated["badge_currency"], 4, "monnaie de badge V1 intacte")
+	eq(migrated["rewards_redeemed"], raw["rewards_redeemed"], "historique des récompenses réelles échangées intact (système inerte, pas supprimé)")
+	eq(migrated["settings"], {"reminder_hour": 20, "reminder_minute": 30}, "réglages utilisateur intacts")
+
+	# Les 3 badges V1 (au moins 1 obtention chacun) deviennent des succès débloqués.
+	is_true(migrated["achievements"].has("bouquet"), "Bouquet -> succès débloqué")
+	is_true(migrated["achievements"].has("panier"), "Panier -> succès débloqué")
+	is_true(migrated["achievements"].has("verger"), "Verger -> succès débloqué")
+
+	# Toute la nouvelle économie démarre proprement, sans rien halluciner à
+	# partir des données V1.
+	eq(migrated["gold_currency"], 0, "or neuf à 0")
+	eq(migrated["stats"]["total_gold_earned"], 0, "cumulé neuf à 0 (aucun or V1 préexistant)")
+	eq(migrated["inventory"], {}, "inventaire neuf vide")
+	eq(migrated["owned_accessories"], [], "accessoires neufs vides")
+	eq(migrated["owned_decorations"], [], "décorations neuves vides")
+	eq(migrated["quests"], {"active": [], "completed": []}, "quêtes neuves vides")
+	eq(migrated["odd_jobs"], {"day": "", "job_id": "", "completed": false}, "petit boulot neuf vide")
+
+	var remigrated := SaveManager._migrate(migrated)
+	eq(remigrated, migrated, "remigrer une save déjà à jour est un no-op")
+
+func test_migrated_v1_save_survives_achievement_check_without_crash() -> void:
+	var previous_data: Dictionary = SaveManager.data
+	SaveManager.data = SaveManager._migrate(_realistic_v1_fixture())
+	AchievementService.check_all()  # ne doit pas planter sur une save réaliste
+	is_true(SaveManager.data["achievements"].has("bouquet"), "succès migrés toujours présents après check_all()")
+	SaveManager.data = previous_data  # ne pas polluer les tests suivants
