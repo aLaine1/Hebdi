@@ -1,0 +1,95 @@
+[gd_scene format=3 uid="uid://bflnxvw484fkx"]
+
+[ext_resource type="Script" uid="uid://dsrk3ffmb02n1" path="res://scenes/atelier/composition_popup.gd" id="1"]
+
+[node name="CompositionPopup" type="Control" unique_id=1498066185]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 1
+script = ExtResource("1")
+
+[node name="Dim" type="ColorRect" parent="." unique_id=280013271]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.4)
+
+[node name="Card" type="PanelContainer" parent="." unique_id=766370994]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = 80.0
+offset_right = -24.0
+offset_bottom = -80.0
+
+[node name="VBox" type="VBoxContainer" parent="Card" unique_id=1059075188]
+layout_mode = 2
+
+[node name="Header" type="HBoxContainer" parent="Card/VBox" unique_id=634212039]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Card/VBox/Header" unique_id=201336787]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+text = "Bouquet"
+
+[node name="CloseButton" type="Button" parent="Card/VBox/Header" unique_id=2067323520]
+layout_mode = 2
+text = "✕"
+
+[node name="Scroll" type="ScrollContainer" parent="Card/VBox" unique_id=981648048]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Content" type="VBoxContainer" parent="Card/VBox/Scroll" unique_id=1712483202]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="EmptyLabel" type="Label" parent="Card/VBox/Scroll/Content" unique_id=1134788155]
+visible = false
+layout_mode = 2
+text = "Inventaire vide"
+autowrap_mode = 2
+
+[node name="IngredientsGrid" type="GridContainer" parent="Card/VBox/Scroll/Content" unique_id=1479959667]
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+columns = 3
+
+[node name="PriceLabel" type="Label" parent="Card/VBox" unique_id=1864094933]
+layout_mode = 2
+text = "0/4 sélectionné(s) \\n Valeur estimée : 0 Pièces d'or"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="AccessorySection" type="VBoxContainer" parent="Card/VBox" unique_id=1040758603]
+visible = false
+layout_mode = 2
+
+[node name="AccessoryList" type="VBoxContainer" parent="Card/VBox/AccessorySection" unique_id=2117815707]
+layout_mode = 2
+
+[node name="Actions" type="HBoxContainer" parent="Card/VBox" unique_id=1538063714]
+layout_mode = 2
+
+[node name="AccessoryButton" type="Button" parent="Card/VBox/Actions" unique_id=1042229367]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Ajouter un accessoire"
+
+[node name="SellButton" type="Button" parent="Card/VBox/Actions" unique_id=514583399]
+layout_mode = 2
+size_flags_horizontal = 3
+disabled = true
+text = "Vendre"
+
+[connection signal="gui_input" from="Dim" to="." method="_on_dim_gui_input"]
+[connection signal="pressed" from="Card/VBox/Header/CloseButton" to="." method="_on_close_button_pressed"]
+[connection signal="pressed" from="Card/VBox/Actions/AccessoryButton" to="." method="_on_accessory_button_pressed"]
+[connection signal="pressed" from="Card/VBox/Actions/SellButton" to="." method="_on_sell_button_pressed"]

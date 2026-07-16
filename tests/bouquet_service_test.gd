@@ -12,6 +12,9 @@ func test_is_valid_composition_rejects_empty_and_oversized() -> void:
 	is_true(not BouquetService.is_valid_composition([]), "vide -> invalide")
 	is_true(not BouquetService.is_valid_composition(["flower_001", "flower_001", "flower_001", "flower_001", "flower_002"]), "5 plantes -> invalide (max 4)")
 
+func test_is_valid_composition_rejects_single_item() -> void:
+	is_true(not BouquetService.is_valid_composition(["flower_001"]), "1 seule plante -> invalide (min 2)")
+
 func test_is_valid_composition_rejects_mixed_categories() -> void:
 	is_true(not BouquetService.is_valid_composition(["flower_001", "vegetable_001"]), "catégories mélangées (sport/activité) -> invalide")
 

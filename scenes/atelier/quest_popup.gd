@@ -1,11 +1,19 @@
 extends Control
 
-## Popup des quêtes actives (une par catégorie) + petit boulot du jour, ouvert
-## depuis le bouton flottant de l'Atelier (voir atelier.gd). Contenu repris de
-## l'ancien onglet Quêtes de la Boutique — la complétion d'une quête client se
-## fait depuis l'Atelier (bouton "Remettre au client"), ce popup est surtout
-## informatif pour les quêtes, mais reste actionnable pour le petit boulot
-## (action directe, pas de composition nécessaire).
+## Popup de LA quête active (une seule à la fois, voir QuestService) + petit
+## boulot du jour, ouvert depuis le bouton flottant de l'Atelier (voir
+## atelier.gd). La complétion d'une quête client se fait depuis le popup de
+## composition (bouton "Vendre" intelligent) ; celui-ci est surtout informatif
+## pour la quête, mais reste actionnable pour le petit boulot (action directe,
+## pas de composition nécessaire).
+
+## category_id -> nom de la composition demandée, cohérent avec
+## atelier.gd/COMPOSITION_TITLES (pas d'import croisé pour une const de 2
+## entrées, juste dupliquée ici).
+const _QUEST_TITLES := {
+	"sport": "Bouquet",
+	"activity": "Panier",
+}
 
 @onready var quests_list: VBoxContainer = $Card/VBox/Scroll/Content/QuestsList
 @onready var odd_job_label: Label = $Card/VBox/Scroll/Content/OddJobLabel
@@ -33,28 +41,51 @@ func _refresh() -> void:
 func _build_quests_list() -> void:
 	for child in quests_list.get_children():
 		child.queue_free()
-	for category_id in ContentDB.categories.keys():
-		var category_def: CategoryDef = ContentDB.get_category(category_id)
-		var quest := QuestService.ensure_active_quest(category_id)
+	var quest := QuestService.ensure_active_quest()
 
-		var title := Label.new()
-		title.text = category_def.display_name
-		title.add_theme_font_size_override("font_size", 18)
-		quests_list.add_child(title)
+	var title := Label.new()
+	title.text = _QUEST_TITLES.get(quest["category_id"], quest["category_id"])
+	title.add_theme_font_size_override("font_size", 18)
+	quests_list.add_child(title)
 
-		var criteria := Label.new()
-		criteria.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		criteria.text = _describe_quest(quest)
-		quests_list.add_child(criteria)
+	var criteria := Label.new()
+	criteria.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	criteria.text = _describe_quest(quest)
+	quests_list.add_child(criteria)
 
+## Énoncé "client" plutôt qu'une liste de critères techniques : les quêtes
+## scriptées du tutoriel (voir QuestService.TUTORIAL_QUESTS) portent leur
+## propre texte ("flavor"), écrit à la main pour bien lire ; au-delà, la
+## génération aléatoire n'a pas de texte fixe, donc _describe_random_quest en
+## compose un à partir des critères tirés.
 func _describe_quest(quest: Dictionary) -> String:
-	var parts: PackedStringArray = []
-	parts.append("%d variété(s) distincte(s) minimum" % int(quest["min_distinct_varieties"]))
+	var story: String = quest.get("flavor", "")
+	if story.is_empty():
+		story = _describe_random_quest(quest)
+	return "%s\n\nRécompense : %d Pièces d'or." % [story, int(quest["reward_gold"])]
+
+func _describe_random_quest(quest: Dictionary) -> String:
+	var noun := "bouquet" if quest["category_id"] == "sport" else "panier"
+	var clauses: Array[String] = []
+
+	var min_distinct: int = int(quest["min_distinct_varieties"])
+	if min_distinct > 1:
+		clauses.append("composé d'au moins %d variétés différentes" % min_distinct)
+
 	var required_tag: String = quest["required_accessory_tag"]
 	if not required_tag.is_empty():
-		parts.append("accessoire requis : %s" % required_tag)
-	parts.append("récompense : %d Pièces d'or" % int(quest["reward_gold"]))
-	return "Demande : %s." % ", ".join(parts)
+		var accessory := _find_accessory_for_tag(required_tag)
+		clauses.append("accompagné d'un %s" % (accessory.display_name.to_lower() if accessory else required_tag))
+
+	if clauses.is_empty():
+		return "Un client passe commande : un %s, sans exigence particulière." % noun
+	return "Un client passe commande : un %s %s." % [noun, ", ".join(clauses)]
+
+func _find_accessory_for_tag(tag: String) -> AccessoryDef:
+	for accessory: AccessoryDef in ContentDB.get_accessories():
+		if accessory.tag == tag:
+			return accessory
+	return null
 
 func _refresh_odd_job() -> void:
 	var job := OddJobService.get_todays_job()

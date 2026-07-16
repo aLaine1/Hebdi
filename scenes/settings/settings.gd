@@ -83,12 +83,11 @@ func _on_force_market_button_pressed() -> void:
 	MarketService.dev_force_new_prices()
 	get_tree().reload_current_scene()
 
-## Remplace la quête active des 3 catégories par une nouvelle (voir
+## Remplace la quête active par une nouvelle (voir
 ## QuestService.dev_force_new_quest), pour tester différents critères générés
 ## sans attendre une vraie complétion.
 func _on_force_quest_button_pressed() -> void:
-	for category_id in ContentDB.categories.keys():
-		QuestService.dev_force_new_quest(category_id)
+	QuestService.dev_force_new_quest()
 	get_tree().reload_current_scene()
 
 func _on_reset_button_pressed() -> void:

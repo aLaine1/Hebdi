@@ -4,7 +4,7 @@ extends Node
 ## dans un script ne doit jamais rendre une sauvegarde existante illisible.
 
 const SAVE_PATH := "user://save.json"
-const SCHEMA_VERSION := 6
+const SCHEMA_VERSION := 7
 
 var data: Dictionary = {}
 
@@ -52,7 +52,7 @@ func _default_data() -> Dictionary:
 		"inventory": {},               # variety_id -> quantité récoltée en stock
 		"seed_shop": {},                # category_id -> {"locked": bool, "pending_rarity": int}
 		"market": {"week_id": "", "prices": {}},  # prix figés pour la semaine ISO courante
-		"quests": {"active": [], "completed": []},
+		"quests": {"active": {}, "completed": [], "tutorial_index": 0},
 		"achievements": {},             # achievement_id -> date de déblocage (String)
 		"owned_accessories": [],        # accessory_id[] — jamais consommé, jamais vendable
 		"odd_jobs": {"day": "", "job_id": "", "completed": false},  # petit boulot du jour (design v3 §8)
@@ -90,6 +90,10 @@ func _migrate(raw: Dictionary) -> Dictionary:
 	if version < 6:
 		_migrate_v5_to_v6(raw)
 		version = 6
+
+	if version < 7:
+		_migrate_v6_to_v7(raw)
+		version = 7
 
 	raw["schema_version"] = version
 
@@ -154,6 +158,23 @@ func _migrate_v5_to_v6(raw: Dictionary) -> void:
 		"first_launch_date": today,
 		"total_gold_earned": int(raw.get("gold_currency", 0)),
 		"max_bouquet_diversity_sold": 0,
+	}
+
+## V6 -> V7 : les quêtes passent de "une par catégorie, générées aléatoirement"
+## à "une seule active à la fois, les 4 premières scriptées comme un
+## mini-tutoriel" (voir QuestService.TUTORIAL_QUESTS) — `active` change de
+## forme (Array -> Dictionary unique). Les quêtes en cours d'une save existante
+## ne correspondent à aucune des deux formes du nouveau système (catégorie
+## différente à chaque fois) ; elles sont abandonnées plutôt que traduites —
+## perte mineure et non punitive (design v3 : "jamais punitif"), une nouvelle
+## quête est immédiatement disponible. `tutorial_index` part à la fin du
+## tutoriel (4) pour ces joueurs déjà expérimentés : ils ont déjà appris ces
+## mécaniques via l'ancien système, pas besoin de repasser par le tutoriel.
+func _migrate_v6_to_v7(raw: Dictionary) -> void:
+	raw["quests"] = {
+		"active": {},
+		"completed": raw.get("quests", {}).get("completed", []),
+		"tutorial_index": 4,
 	}
 
 ## Crédite amount Pièces d'or ET le compteur vie entière (design v3 §10,

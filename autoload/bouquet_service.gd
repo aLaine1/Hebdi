@@ -12,6 +12,12 @@ extends Node
 ## qu'à passer accessory.bonus_multiplier ici, sans toucher ce fichier.
 
 const MAX_ITEMS := 4
+## Une seule plante ne fait pas un "bouquet" (design v3 §4, précisé par la
+## refonte Atelier : la composition doit représenter un vrai geste, pas juste
+## emballer une plante seule) — seul appelant UI, composition_popup.gd,
+## applique déjà ce plancher, mais le service le fait respecter à tous les
+## appelants (y compris QuestService.matches/complete_quest).
+const MIN_ITEMS := 2
 
 ## Multiplicateur selon le nombre de variétés DISTINCTES dans la composition
 ## (pas le nombre total de plantes) — barème validé, design v3 §4/§13.
@@ -22,10 +28,10 @@ const _DIVERSITY_MULTIPLIER_BY_DISTINCT_COUNT := {
 	4: 1.50,
 }
 
-## true si la composition est vendable : 1 à 4 plantes, toutes de la même
+## true si la composition est vendable : 2 à 4 plantes, toutes de la même
 ## catégorie (un bouquet/panier ne mélange pas fleurs et légumes, design v3 §4).
 func is_valid_composition(variety_ids: Array) -> bool:
-	if variety_ids.is_empty() or variety_ids.size() > MAX_ITEMS:
+	if variety_ids.size() < MIN_ITEMS or variety_ids.size() > MAX_ITEMS:
 		return false
 	var category_id := ""
 	for variety_id in variety_ids:

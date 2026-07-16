@@ -1,51 +1,96 @@
 extends Node
 
 ## Quêtes clients (design v3 §7, sans PNJ nommé pour cette itération — hors
-## scope explicite). Une quête active par catégorie, renouvelée après
-## complétion (proposition de la passation) : un bouquet/panier composé
-## (BouquetService) qui matche les critères est remis au client au lieu
-## d'être vendu au marché — récompense en Pièces d'or fixe (pas le prix
-## marché) + progression vers les succès liés aux quêtes (Phase 9).
+## scope explicite). UNE SEULE quête active à la fois (pas une par catégorie) :
+## un bouquet/panier composé (BouquetService) qui matche ses critères est remis
+## au client au lieu d'être vendu au marché — récompense en Pièces d'or fixe
+## (pas le prix marché) + progression vers les succès liés aux quêtes
+## (Phase 9). Elle ne disparaît/n'expire jamais tant qu'elle n'est pas
+## complétée (à l'opposé du petit boulot quotidien, voir OddJobService, qui lui
+## tourne toutes les 24h que le joueur y touche ou non) : une seule fois
+## renouvelée, immédiatement après complétion.
 ##
+## Les 4 premières quêtes de la partie sont scriptées comme un mini-tutoriel
+## plutôt que tirées au hasard — chacune introduit une mécanique précise dans
+## l'ordre où le joueur en a besoin (voir TUTORIAL_QUESTS). Au-delà, génération
+## aléatoire comme avant.
+
+## [POINT OUVERT] Contenu/barème non calibré (design v3 §13) — à ajuster
+## librement. Chaque quête introduit UNE mécanique, portée par un court énoncé
+## "client" ("flavor") affiché tel quel par quest_popup.gd plutôt qu'une liste
+## de critères techniques — voir _describe_quest côté popup pour la génération
+## aléatoire au-delà, qui n'a pas de texte fixe à afficher.
+##  0. Vendre un panier (2-4 légumes), sans autre contrainte -> la vente.
+##  1. Vendre un bouquet avec le Ruban rouge -> les accessoires.
+##  2. Vendre un panier avec 3 variétés distinctes -> le bonus de diversité.
+##  3. Vendre un bouquet d'une valeur minimale -> viser une composition riche.
+const TUTORIAL_QUESTS: Array[Dictionary] = [
+	{"category_id": "activity", "min_distinct_varieties": 1, "required_accessory_tag": "", "min_value_gold": 0.0, "reward_gold": 30,
+		"flavor": "Un habitué passe en coup de vent : un panier de légumes fera très bien l'affaire, peu importe la variété."},
+	{"category_id": "sport", "min_distinct_varieties": 1, "required_accessory_tag": "ruban", "min_value_gold": 0.0, "reward_gold": 50,
+		"flavor": "Une cliente cherche un bouquet à offrir, noué d'un ruban rouge — rien de plus élégant pour une occasion spéciale."},
+	{"category_id": "activity", "min_distinct_varieties": 3, "required_accessory_tag": "", "min_value_gold": 0.0, "reward_gold": 70,
+		"flavor": "Ce client-ci aime la diversité : il veut un panier composé d'au moins 3 légumes différents."},
+	{"category_id": "sport", "min_distinct_varieties": 1, "required_accessory_tag": "", "min_value_gold": 80.0, "reward_gold": 100,
+		"flavor": "Ta dernière cliente dépense sans compter. Elle se demande bien quel genre de bouquet elle pourrait obtenir pour 80 pièces d'or..."},
+]
+
+## Catégories éligibles à la génération aléatoire (au-delà du tutoriel) :
+## jamais "lesson" (arbres) — l'Atelier ne propose de composition que pour
+## Sport (bouquet) et Activité (panier), voir composition_popup.gd ; une quête
+## d'arbres serait impossible à remplir depuis l'interface actuelle.
+const _RANDOM_CATEGORY_IDS: Array[String] = ["sport", "activity"]
+
 ## [POINT OUVERT] Barème de récompense non calibré (design v3 §13) — valeurs
 ## ci-dessous à ajuster librement.
 const _BASE_REWARD_GOLD := 20
 const _REWARD_GOLD_PER_DISTINCT_VARIETY := 15
 
-func get_active_quest(category_id: String) -> Dictionary:
-	for quest: Dictionary in SaveManager.data["quests"]["active"]:
-		if quest["category_id"] == category_id:
-			return quest
-	return {}
+func get_active_quest() -> Dictionary:
+	return SaveManager.data["quests"]["active"]
 
-## Garantit une quête active pour category_id : renvoie celle en cours si elle
-## existe déjà (une seule par catégorie), sinon en génère et enregistre une
-## nouvelle.
-func ensure_active_quest(category_id: String) -> Dictionary:
-	var existing := get_active_quest(category_id)
+## Garantit une quête active : renvoie celle en cours si elle existe déjà,
+## sinon en génère et enregistre une nouvelle.
+func ensure_active_quest() -> Dictionary:
+	var existing := get_active_quest()
 	if not existing.is_empty():
 		return existing
-	var quest := generate_quest(category_id)
-	SaveManager.data["quests"]["active"].append(quest)
+	var quest := generate_quest()
+	SaveManager.data["quests"]["active"] = quest
 	SaveManager.save_data()
 	return quest
 
-## Mode développeur : remplace la quête active de category_id par une
-## nouvelle, sans attendre une complétion réelle — utile pour tester
-## différents critères générés sans passer par tout le flux de composition.
-func dev_force_new_quest(category_id: String) -> void:
-	var active: Array = SaveManager.data["quests"]["active"]
-	active = active.filter(func(q: Dictionary) -> bool: return q["category_id"] != category_id)
-	SaveManager.data["quests"]["active"] = active
-	ensure_active_quest(category_id)
+## Mode développeur : remplace la quête active par une nouvelle, sans attendre
+## une complétion réelle — utile pour tester différents critères générés sans
+## passer par tout le flux de composition. Ne touche pas tutorial_index : rejoue
+## la même étape du tutoriel (ou retire toujours au hasard, une fois dedans).
+func dev_force_new_quest() -> void:
+	SaveManager.data["quests"]["active"] = {}
+	ensure_active_quest()
 
-## Génère une demande aléatoire pour category_id : nombre de variétés
-## distinctes exigées (borné par le nombre de variétés réellement disponibles
-## dans la catégorie, jamais un objectif impossible à atteindre) et, une
-## chance sur deux, un tag d'accessoire requis parmi les accessoires
-## authored (voir ContentDB.get_accessories) — pas forcément déjà possédé,
-## pour donner une raison d'aller l'acheter (design v3 §6).
-func generate_quest(category_id: String) -> Dictionary:
+## La prochaine quête du parcours : une des 4 étapes scriptées du tutoriel
+## (dans l'ordre, une seule fois chacune) tant que tutorial_index n'a pas
+## dépassé TUTORIAL_QUESTS, puis génération aléatoire indéfiniment.
+func generate_quest() -> Dictionary:
+	var index: int = int(SaveManager.data["quests"]["tutorial_index"])
+	var quest: Dictionary
+	if index < TUTORIAL_QUESTS.size():
+		quest = TUTORIAL_QUESTS[index].duplicate()
+	else:
+		quest = _generate_random_quest()
+	quest["id"] = "quest_%d" % Time.get_ticks_usec()
+	return quest
+
+## Génère une demande aléatoire : catégorie (sport/activité seulement, voir
+## _RANDOM_CATEGORY_IDS), nombre de variétés distinctes exigées (borné par le
+## nombre de variétés réellement disponibles dans la catégorie, jamais un
+## objectif impossible à atteindre) et, une chance sur deux, un tag d'accessoire
+## requis parmi les accessoires authored (voir ContentDB.get_accessories) — pas
+## forcément déjà possédé, pour donner une raison d'aller l'acheter (design v3
+## §6). Pas de critère de valeur minimale au-delà du tutoriel (réservé à la
+## quête scriptée #3) : le hasard porte uniquement sur diversité/accessoire.
+func _generate_random_quest() -> Dictionary:
+	var category_id: String = _RANDOM_CATEGORY_IDS[randi() % _RANDOM_CATEGORY_IDS.size()]
 	var variety_count: int = ContentDB.variety_database.get_by_category(category_id).size()
 	var max_distinct: int = clampi(variety_count, 1, BouquetService.MAX_ITEMS)
 	var min_distinct_varieties: int = randi_range(1, max_distinct)
@@ -57,17 +102,18 @@ func generate_quest(category_id: String) -> Dictionary:
 		required_accessory_tag = accessory.tag
 
 	return {
-		"id": "quest_%d" % Time.get_ticks_usec(),
 		"category_id": category_id,
 		"min_distinct_varieties": min_distinct_varieties,
 		"required_accessory_tag": required_accessory_tag,
+		"min_value_gold": 0.0,
 		"reward_gold": _BASE_REWARD_GOLD + _REWARD_GOLD_PER_DISTINCT_VARIETY * min_distinct_varieties,
 	}
 
 ## true si la composition (+ accessoire optionnel) satisfait les critères de
-## quest : même catégorie, assez de variétés distinctes, et — si exigé — un
-## accessoire du bon tag effectivement possédé (pas seulement connu de
-## ContentDB, sans quoi on pourrait "tricher" avec un id jamais acheté).
+## quest : même catégorie, assez de variétés distinctes, valeur de vente
+## minimale si exigée, et — si exigé — un accessoire du bon tag effectivement
+## possédé (pas seulement connu de ContentDB, sans quoi on pourrait "tricher"
+## avec un id jamais acheté).
 func matches(quest: Dictionary, variety_ids: Array, accessory_id: String = "") -> bool:
 	if quest.is_empty() or not BouquetService.is_valid_composition(variety_ids):
 		return false
@@ -82,32 +128,43 @@ func matches(quest: Dictionary, variety_ids: Array, accessory_id: String = "") -
 		return false
 
 	var required_tag: String = quest["required_accessory_tag"]
-	if required_tag.is_empty():
-		return true
-	if not AccessoryService.is_owned(accessory_id):
-		return false
-	var accessory: AccessoryDef = ContentDB.get_accessory(accessory_id)
-	return accessory != null and accessory.tag == required_tag
+	if not required_tag.is_empty():
+		if not AccessoryService.is_owned(accessory_id):
+			return false
+		var accessory: AccessoryDef = ContentDB.get_accessory(accessory_id)
+		if accessory == null or accessory.tag != required_tag:
+			return false
 
-## Remet la composition au client actif de sa catégorie si elle matche :
-## retire tout de l'InventoryService (tout ou rien), crédite la récompense
-## FIXE de la quête (pas le prix marché — c'est une remise à un client, pas
-## une vente), déplace la quête vers "completed" et en génère aussitôt une
-## nouvelle pour la catégorie.
+	var min_value: float = float(quest.get("min_value_gold", 0.0))
+	if min_value > 0.0:
+		var bonus := AccessoryService.bonus_multiplier_for(accessory_id)
+		if BouquetService.compute_value(variety_ids, bonus) < min_value:
+			return false
+
+	return true
+
+## Remet la composition au client si elle matche la quête active : retire tout
+## de l'InventoryService (tout ou rien), crédite la récompense FIXE de la
+## quête (pas le prix marché — c'est une remise à un client, pas une vente),
+## archive la quête dans "completed" (historique complet, jamais purgé — sert
+## à AchievementService.QUESTS_COMPLETED), avance tutorial_index tant que le
+## tutoriel n'est pas terminé, puis en génère aussitôt une nouvelle.
 func complete_quest(variety_ids: Array, accessory_id: String = "") -> bool:
 	if not BouquetService.is_valid_composition(variety_ids):
 		return false
-	var category_id: String = ContentDB.get_variety(variety_ids[0]).category_id
-	var quest := get_active_quest(category_id)
+	var quest := get_active_quest()
 	if not matches(quest, variety_ids, accessory_id):
 		return false
 	if not InventoryService.remove_composition(variety_ids):
 		return false
 
 	SaveManager.add_gold(int(quest["reward_gold"]))
-	SaveManager.data["quests"]["active"].erase(quest)
 	SaveManager.data["quests"]["completed"].append(quest)
+	var tutorial_index: int = int(SaveManager.data["quests"]["tutorial_index"])
+	if tutorial_index < TUTORIAL_QUESTS.size():
+		SaveManager.data["quests"]["tutorial_index"] = tutorial_index + 1
+	SaveManager.data["quests"]["active"] = {}
 	SaveManager.save_data()
 	AchievementService.check_all()
-	ensure_active_quest(category_id)
+	ensure_active_quest()
 	return true
