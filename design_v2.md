@@ -175,8 +175,8 @@ est colorée selon le taux de complétion et affiche le compte brut `X/Y`.
   - dès qu'une variété est **rencontrée** (stade > 0), le **sprite réel** de la
     case suit la progression en direct (mis à jour à chaque nouveau stade) ;
   - le **nom**, lui, reste masqué « ??? » (façon Pokédex) tant que la variété
-    n'a pas atteint son **stade final** (3/3 fleur, 2/2 fruit/légume, 4/4
-    arbre) — seul le nom est le vrai « spoiler », le sprite ne l'est pas.
+	n'a pas atteint son **stade final** (3/3 fleur, 2/2 fruit/légume, 4/4
+	arbre) — seul le nom est le vrai « spoiler », le sprite ne l'est pas.
 - Une case complétée affiche le nom, le meilleur stade atteint, et un **cadre** :
   argent (complet) ou **or** (complet + doré). Redécouvrir une variété met à jour
   son meilleur stade sans jamais régresser ni dupliquer l'entrée. Le compteur

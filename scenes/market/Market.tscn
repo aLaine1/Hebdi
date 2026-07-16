@@ -1,34 +1,149 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scenes/market/market.gd" id="1"]
+[ext_resource type="Script" path="res://scenes/market/shop_icon.gd" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/market/ShopPopup.tscn" id="3"]
 
-[node name="Market" type="VBoxContainer"]
+[sub_resource type="StyleBoxEmpty" id="NoCardStyle"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+
+[node name="Market" type="Control"]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("1")
 
-[node name="GoldCounter" type="Label" parent="."]
+[node name="Header" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 24.0
+offset_top = 90.0
+offset_right = -24.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Heading" type="Label" parent="Header"]
 layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Marché"
+horizontal_alignment = 1
+
+[node name="Heading2" type="Label" parent="Header"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.44, 0.4, 0.34, 1)
+theme_override_font_sizes/font_size = 19
+text = "Que veux-tu acheter ?"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="GoldCounter" type="Label" parent="Header"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.44, 0.4, 0.34, 1)
+theme_override_font_sizes/font_size = 15
 text = "0 Pièces d'or"
 horizontal_alignment = 1
 
-[node name="ModeTabBar" type="HBoxContainer" parent="."]
-layout_mode = 2
-theme_override_constants/separation = 0
+[node name="Icons" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 180.0
+offset_right = -10.0
+offset_bottom = -24.0
+theme_override_constants/separation = 20
+alignment = 1
 
-[node name="Scroll" type="ScrollContainer" parent="."]
-layout_mode = 2
-size_flags_vertical = 3
-horizontal_scroll_mode = 0
-
-[node name="Content" type="VBoxContainer" parent="Scroll"]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="BuyView" type="VBoxContainer" parent="Scroll/Content"]
+[node name="TopRow" type="CenterContainer" parent="Icons"]
 layout_mode = 2
 
-[node name="SellView" type="VBoxContainer" parent="Scroll/Content"]
+[node name="SeedsCard" type="PanelContainer" parent="Icons/TopRow"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("NoCardStyle")
+
+[node name="VBox" type="VBoxContainer" parent="Icons/TopRow/SeedsCard"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="Icon" type="Control" parent="Icons/TopRow/SeedsCard/VBox"]
+custom_minimum_size = Vector2(90, 90)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+script = ExtResource("2")
+kind = 0
+
+[node name="Title" type="Label" parent="Icons/TopRow/SeedsCard/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+horizontal_alignment = 1
+text = "Graines"
+
+[node name="BottomRow" type="HBoxContainer" parent="Icons"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="AccessoriesCard" type="PanelContainer" parent="Icons/BottomRow"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("NoCardStyle")
+
+[node name="VBox" type="VBoxContainer" parent="Icons/BottomRow/AccessoriesCard"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="Icon" type="Control" parent="Icons/BottomRow/AccessoriesCard/VBox"]
+custom_minimum_size = Vector2(90, 90)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+script = ExtResource("2")
+kind = 1
+
+[node name="Title" type="Label" parent="Icons/BottomRow/AccessoriesCard/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+horizontal_alignment = 1
+text = "Accessoires"
+
+[node name="DecorationsCard" type="PanelContainer" parent="Icons/BottomRow"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("NoCardStyle")
+
+[node name="VBox" type="VBoxContainer" parent="Icons/BottomRow/DecorationsCard"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="Icon" type="Control" parent="Icons/BottomRow/DecorationsCard/VBox"]
+custom_minimum_size = Vector2(90, 90)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+script = ExtResource("2")
+kind = 2
+
+[node name="Title" type="Label" parent="Icons/BottomRow/DecorationsCard/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+horizontal_alignment = 1
+text = "Décorations"
+
+[node name="ShopPopup" parent="." instance=ExtResource("3")]
 visible = false
-layout_mode = 2
+layout_mode = 1
+grow_horizontal = 2
+grow_vertical = 2
+
+[connection signal="gui_input" from="Icons/TopRow/SeedsCard" to="." method="_on_seeds_card_gui_input"]
+[connection signal="gui_input" from="Icons/BottomRow/AccessoriesCard" to="." method="_on_accessories_card_gui_input"]
+[connection signal="gui_input" from="Icons/BottomRow/DecorationsCard" to="." method="_on_decorations_card_gui_input"]

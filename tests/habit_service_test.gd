@@ -22,6 +22,31 @@ func test_flower_credited_on_completion() -> void:
 	eq(_state("sport")["stage"], 3, "fleur au stade final")
 	eq(_state("sport")["complete_cycles_count"], 1, "1 cycle crédité dès la complétion")
 
+func test_completion_credits_2_inventory_items() -> void:
+	_fresh(2026, 1, 5)
+	HabitService.check_week_rollover()
+	var cd: CategoryDef = ContentDB.get_category("sport")
+	var variety_id: String = _state("sport")["variety_id"]
+	for i in cd.max_stage:
+		HabitService.dev_force_water("sport")
+	eq(InventoryService.get_quantity(variety_id), 2, "2 exemplaires d'un coup à la complétion (au lieu d'1)")
+
+func test_fertilizer_credits_a_3rd_inventory_item_once() -> void:
+	_fresh(2026, 1, 5)
+	HabitService.check_week_rollover()
+	var cd: CategoryDef = ContentDB.get_category("sport")
+	var variety_id: String = _state("sport")["variety_id"]
+	for i in cd.max_stage:
+		HabitService.dev_force_water("sport")
+	eq(InventoryService.get_quantity(variety_id), 2, "2 avant l'engrais")
+
+	HabitService.dev_force_water("sport")  # 1er arrosage au-delà du cap -> engrais
+	eq(_state("sport")["fertilizer"], 1, "engrais accordé")
+	eq(InventoryService.get_quantity(variety_id), 3, "un 3e exemplaire avec l'engrais")
+
+	HabitService.dev_force_water("sport")  # mode dev : rearrosage possible malgré l'engrais déjà acquis
+	eq(InventoryService.get_quantity(variety_id), 3, "l'engrais déjà acquis n'accorde plus d'exemplaire supplémentaire")
+
 func test_bouquet_badge_after_4_complete_weeks() -> void:
 	_fresh(2026, 1, 5)
 	var mondays := [[2026, 1, 5], [2026, 1, 12], [2026, 1, 19], [2026, 1, 26]]

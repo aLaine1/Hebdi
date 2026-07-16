@@ -145,8 +145,10 @@ func _apply_watering(category_id: String, state: Dictionary, category_def: Categ
 			state["complete_cycles_count"] += 1
 			_check_badge(category_id, state)
 			# Inventaire (design v3 §2) : en parallèle de l'Herbier, jamais à sa
-			# place — un item consommable de plus, sans toucher à l'Herbier.
-			InventoryService.add_item(state["variety_id"])
+			# place — 2 exemplaires d'un coup à la complétion (au lieu d'1), un
+			# 3e suit si l'engrais est ajouté ensuite (voir la branche else plus
+			# bas), sans toucher à l'Herbier.
+			InventoryService.add_item(state["variety_id"], 2)
 			# Succès "récolte cumulée" (design v3 §10) : vie entière, jamais
 			# décrémenté (contrairement à complete_cycles_count, remis à 0 au
 			# franchissement d'un badge).
@@ -155,8 +157,13 @@ func _apply_watering(category_id: String, state: Dictionary, category_def: Categ
 		# 1 bonus d'engrais MAXIMUM (la dorure est binaire) : impossible d'en
 		# cumuler plusieurs. Le bouton "Ajouter de l'engrais" se désactive aussi
 		# après ce bonus (voir parcelle.gd), mais on plafonne ici pour garantir
-		# la règle même en mode dev.
+		# la règle même en mode dev — le garde-fou sert aussi à n'accorder le
+		# 3e exemplaire d'inventaire qu'une seule fois (pas à chaque arrosage
+		# ultérieur si le mode dev repasse par cette branche).
+		var already_fertilized: bool = state["fertilizer"] > 0
 		state["fertilizer"] = 1
+		if not already_fertilized:
+			InventoryService.add_item(state["variety_id"])
 
 	# L'herbier se met à jour à chaque stade débloqué sans attendre la fin du
 	# cycle (une plante jamais arrosée, stade 0, ne compte pas comme

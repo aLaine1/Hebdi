@@ -43,7 +43,7 @@ func test_flower_completion_adds_to_inventory_without_touching_herbarium() -> vo
 	for i in cd.max_stage:
 		HabitService.dev_force_water("sport")
 
-	eq(InventoryService.get_quantity(variety_id), 1, "1 exemplaire en inventaire à la complétion")
+	eq(InventoryService.get_quantity(variety_id), 2, "2 exemplaires en inventaire à la complétion")
 
 	var herb: Array = SaveManager.data["herbarium"].filter(
 		func(entry: Dictionary) -> bool: return entry["variety_id"] == variety_id
@@ -59,7 +59,7 @@ func test_selling_last_inventory_item_does_not_remove_herbarium_entry() -> void:
 	for i in cd.max_stage:
 		HabitService.dev_force_water("sport")
 
-	InventoryService.remove_item(variety_id, 1)  # vente/consommation de la dernière copie
+	InventoryService.remove_item(variety_id, 2)  # vente/consommation des 2 exemplaires obtenus à la complétion
 	eq(InventoryService.get_quantity(variety_id), 0, "inventaire vidé")
 	var herb: Array = SaveManager.data["herbarium"].filter(
 		func(entry: Dictionary) -> bool: return entry["variety_id"] == variety_id
