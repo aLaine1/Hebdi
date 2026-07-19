@@ -57,8 +57,14 @@ size_flags_horizontal = 3
 [node name="QuestsList" type="VBoxContainer" parent="Card/VBox/Scroll/Content"]
 layout_mode = 2
 
+[node name="OddJobSeparator" type="HSeparator" parent="Card/VBox/Scroll/Content"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
 [node name="OddJobTitle" type="Label" parent="Card/VBox/Scroll/Content"]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.451, 0.741, 0.471, 1)
+theme_override_font_sizes/font_size = 20
 text = "Petit boulot du jour"
 
 [node name="OddJobLabel" type="RichTextLabel" parent="Card/VBox/Scroll/Content"]
@@ -70,7 +76,8 @@ autowrap_mode = 2
 
 [node name="OddJobButton" type="Button" parent="Card/VBox/Scroll/Content"]
 layout_mode = 2
-text = "Faire"
+theme_type_variation = &"OutlineButton"
+text = "Compléter"
 
 [connection signal="gui_input" from="Dim" to="." method="_on_dim_gui_input"]
 [connection signal="pressed" from="Card/VBox/Header/CloseButton" to="." method="_on_close_button_pressed"]

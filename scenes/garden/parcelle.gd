@@ -2,6 +2,20 @@ extends Control
 
 ## Une parcelle affiche la plante de la semaine d'une catégorie et permet
 ## de l'arroser. category_id est fixé par instance dans Garden.tscn.
+##
+## Piège Godot rencontré sur FertilizerParticles (Parcelle.tscn) : un
+## commentaire `#` placé entre l'en-tête `[sub_resource type="Gradient" ...]`
+## et ses propriétés `offsets`/`colors` corrompt silencieusement le parsing
+## dès que le Gradient a plus de 2 points (les offsets intermédiaires
+## retombent à 0.0, les couleurs se retrouvent dans le désordre) — sans
+## erreur de chargement, donc invisible tant qu'on ne relit pas les valeurs
+## réellement chargées. Un Gradient à 2 points a semblé fonctionner avec un
+## commentaire (corruption non visible sur seulement 2 points), ce qui a
+## d'abord fait croire le problème résolu. Un commentaire placé AVANT la
+## ligne d'en-tête casse le parsing différemment (erreur de chargement
+## franche). Ne jamais mettre de `#` à l'intérieur d'un bloc
+## `[sub_resource]`/`[resource]` dans un .tscn/.tres — mettre la doc côté
+## script comme ici, pas dans la ressource elle-même.
 
 const DOT_SIZE := Vector2(14, 14)
 const DOT_EMPTY := Color(0.83, 0.80, 0.73)  # taupe clair, visible sur le fond crème
@@ -23,6 +37,9 @@ var _water_button_tween: Tween
 func _ready() -> void:
 	EventBus.habit_completed.connect(_on_habit_completed)
 	EventBus.week_rolled_over.connect(_on_week_rolled_over)
+	# Halo de rareté (voir plant_placeholder.gd) : n'active cette instance-ci
+	# que pour le Jardin — l'Herbier (herbarium_cell.gd) n'y touche jamais.
+	plant_sprite.enable_rarity_glow = true
 	# PlantSprite a une taille fixe (voir Parcelle.tscn : shrink-center pour ne
 	# PAS suivre la largeur des boutons — sinon le bouton dev, plus large,
 	# agrandirait le sprite). On recentre les particules dès que sa taille est
@@ -110,6 +127,15 @@ func _refresh() -> void:
 
 	if category_def != null:
 		plant_sprite.set_plant(state.get("variety_id", ""), category_def.plant_kind, stage, max_stage)
+
+	# Halo de rareté : une variété non-commune ne peut venir que d'une graine
+	# achetée (le tirage commun ne pioche que dans Rarity.COMMON, voir
+	# HabitService._draw_common_variety) — pas de logique de "fin de cycle"
+	# dédiée, la variété du cycle suivant écrase simplement celle-ci au
+	# prochain _refresh().
+	var variety_id: String = state.get("variety_id", "")
+	var variety: PlantVarietyDef = ContentDB.get_variety(variety_id) if not variety_id.is_empty() else null
+	plant_sprite.set_rarity_glow(variety.rarity if variety else PlantVarietyDef.Rarity.COMMON)
 
 	# Show, don't tell (même logique que le cadre doré de l'Herbier) : le
 	# bonus doré (engrais ou, pour un arbre, semaines consécutives) se voit

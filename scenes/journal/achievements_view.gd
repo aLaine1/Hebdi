@@ -75,7 +75,18 @@ func _build_card(id: String, display_name: String, locked_hint: String) -> Panel
 	detail_label.scroll_active = false
 	detail_label.add_theme_font_size_override("normal_font_size", 13)
 	detail_label.modulate = Palette.TEXT_MUTED
-	detail_label.text = ("Débloqué le %s" % unlocked_date) if unlocked else locked_hint
+	# Le nom (moins évident, façon titre) reste toujours visible, mais ce qu'il
+	# faut faire pour l'obtenir est un vrai secret façon Pokédex (voir Herbier)
+	# tant que le succès n'est pas débloqué — "???" plutôt que la condition en
+	# clair, qui se révèle en même temps que la date une fois obtenu. Le mode
+	# développeur (Réglages) lève ce secret sans compter comme une vraie
+	# obtention : la condition s'affiche, mais sans date ni cadre doré.
+	if unlocked:
+		detail_label.text = "%s — débloqué le %s" % [locked_hint, unlocked_date]
+	elif HabitService.dev_mode:
+		detail_label.text = locked_hint
+	else:
+		detail_label.text = "???"
 	texts.add_child(detail_label)
 
 	return card

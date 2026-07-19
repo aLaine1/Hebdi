@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1")
 id = "client_20"
-display_name = "Commerçant de confiance"
+display_name = "Pilier du marché"
 trigger = 5
 threshold = 20

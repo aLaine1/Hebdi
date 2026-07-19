@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://scenes/garden/plant_placeholder.gd" id="2"]
 
 [node name="HerbariumCell" type="PanelContainer"]
-custom_minimum_size = Vector2(96, 140)
+custom_minimum_size = Vector2(144, 210)
 layout_mode = 2
 size_flags_horizontal = 3
 script = ExtResource("1")
@@ -13,7 +13,7 @@ script = ExtResource("1")
 layout_mode = 2
 
 [node name="Icon" type="Control" parent="VBox"]
-custom_minimum_size = Vector2(80, 80)
+custom_minimum_size = Vector2(120, 120)
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("2")

@@ -10,15 +10,6 @@ content_margin_top = 8.0
 content_margin_right = 3.0
 content_margin_bottom = 8.0
 
-[sub_resource type="StyleBoxFlat" id="QuestTabStyle"]
-content_margin_left = 14.0
-content_margin_top = 10.0
-content_margin_right = 10.0
-content_margin_bottom = 10.0
-bg_color = Color(0.961, 0.761, 0.278, 1)
-corner_radius_top_left = 14
-corner_radius_bottom_left = 14
-
 [node name="Atelier" type="Control" unique_id=1891342529]
 layout_mode = 3
 anchors_preset = 15
@@ -86,6 +77,12 @@ texture = ExtResource("5")
 expand_mode = 1
 stretch_mode = 5
 
+[node name="Title" type="Label" parent="Cards/BouquetCard/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+horizontal_alignment = 1
+text = "Bouquet de fleurs"
+
 [node name="PanierCard" type="PanelContainer" parent="Cards" unique_id=2055689203]
 layout_mode = 2
 size_flags_vertical = 4
@@ -105,27 +102,11 @@ texture = ExtResource("6")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="QuestTabButton" type="Button" parent="." unique_id=1847892166]
-layout_mode = 1
-anchors_preset = 6
-anchor_left = 1.0
-anchor_top = 0.5
-anchor_right = 1.0
-anchor_bottom = 0.5
-offset_left = -46.0
-offset_top = -60.0
-offset_right = 6.0
-grow_horizontal = 0
-grow_vertical = 2
-theme_override_colors/font_color = Color(0.278, 0.239, 0.2, 1)
-theme_override_colors/font_pressed_color = Color(0.278, 0.239, 0.2, 1)
-theme_override_colors/font_hover_color = Color(0.278, 0.239, 0.2, 1)
-theme_override_styles/normal = SubResource("QuestTabStyle")
-theme_override_styles/pressed = SubResource("QuestTabStyle")
-theme_override_styles/hover = SubResource("QuestTabStyle")
-theme_override_styles/focus = SubResource("QuestTabStyle")
-text = "Quêtes"
+[node name="Title" type="Label" parent="Cards/PanierCard/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+horizontal_alignment = 1
+text = "Panier de légumes"
 
 [connection signal="gui_input" from="Cards/BouquetCard" to="." method="_on_bouquet_card_gui_input"]
 [connection signal="gui_input" from="Cards/PanierCard" to="." method="_on_panier_card_gui_input"]
-[connection signal="pressed" from="QuestTabButton" to="." method="_on_quest_tab_button_pressed"]

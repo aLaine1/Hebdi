@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1")
 id = "recolte_10"
-display_name = "10 récoltes"
+display_name = "Jardinière en herbe"
 trigger = 0
 threshold = 10

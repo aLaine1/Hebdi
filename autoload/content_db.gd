@@ -70,6 +70,7 @@ const DECORATION_PATHS: Array[String] = [
 ## déjà débloqués lors de la migration de save (SaveManager._migrate_v5_to_v6),
 ## pas comme du contenu réévalué en continu.
 const ACHIEVEMENT_PATHS: Array[String] = [
+	"res://data/achievements/recolte_1.tres",
 	"res://data/achievements/recolte_10.tres",
 	"res://data/achievements/recolte_50.tres",
 	"res://data/achievements/anciennete_7j.tres",

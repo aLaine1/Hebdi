@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1")
 id = "client_1"
-display_name = "Premier client satisfait"
+display_name = "Le bouche-à-oreille commence"
 trigger = 5
 threshold = 1

@@ -18,7 +18,7 @@ const HERBARIUM_CELL := preload("res://scenes/herbarium/HerbariumCell.tscn")
 
 @onready var category_tabs: HBoxContainer = $CategoryTabs
 @onready var counter_label: Label = $Counter
-@onready var grid: GridContainer = $GridView
+@onready var grid: GridContainer = $Scroll/GridView
 
 var _current_category_id: String = ""
 var _tab_buttons: Dictionary = {}  # category_id -> Button

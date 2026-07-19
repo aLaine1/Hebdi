@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1")
 id = "anciennete_30j"
-display_name = "Un mois avec Hebdi"
+display_name = "Habituée du jardin"
 trigger = 1
 threshold = 30

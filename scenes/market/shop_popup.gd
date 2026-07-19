@@ -118,10 +118,21 @@ func _on_buy_seed(category_id: String, rarity: PlantVarietyDef.Rarity) -> void:
 ## sac_papier, is_default) n'apparaît pas ici : il n'a jamais été "acheté" et
 ## n'a rien à proposer (déjà possédé, gratuit, illimité) — seules les
 ## alternatives achetables ont leur place au Marché.
+## Repris du libellé de la carte Atelier correspondante (voir Atelier.tscn)
+## plutôt que le nom de la famille d'accessoires elle-même : le joueur associe
+## déjà "Bouquet de fleurs"/"Panier de légumes" à Sport/Activité depuis
+## l'Atelier, pas besoin d'un deuxième vocabulaire ("rubans"/"paniers") pour
+## la même distinction ici.
 const ACCESSORY_GROUP_LABELS := {
-	"sport": "Rubans & fils",
-	"activity": "Paniers & cagettes",
+	"sport": "Bouquet de fleurs",
+	"activity": "Panier de légumes",
 }
+
+## Taille d'icône d'accessoire dans une ligne de boutique — plus petite que
+## dans le carrousel de CompositionPopup (ACCESSORY_ICON_SIZE=44) : ici elle
+## partage la ligne avec un nom et un bouton-prix plutôt que d'être seule au
+## centre d'une page de carrousel.
+const SHOP_ACCESSORY_ICON_SIZE := Vector2(32, 32)
 
 func _build_accessories() -> void:
 	var first_category := true
@@ -129,16 +140,27 @@ func _build_accessories() -> void:
 		if not first_category:
 			content.add_child(HSeparator.new())
 		first_category = false
-		_add_row_label(ACCESSORY_GROUP_LABELS[category_id])
+		_add_row_label(ACCESSORY_GROUP_LABELS[category_id], true)
 		for accessory: AccessoryDef in ContentDB.get_accessories_for_category(category_id):
 			if accessory.is_default:
 				continue
+			var icon := _build_accessory_icon(accessory)
 			if AccessoryService.is_owned(accessory.id):
-				_add_owned_row(accessory.display_name)
+				_add_owned_row(accessory.display_name, icon)
 				continue
 			var can_afford: bool = SaveManager.data["gold_currency"] >= accessory.cost_gold
-			var button := _add_action_row(accessory.display_name, not can_afford, accessory.cost_gold)
+			var button := _add_action_row(accessory.display_name, not can_afford, accessory.cost_gold, "", Color(0, 0, 0, 0), icon)
 			button.pressed.connect(_on_buy_accessory.bind(accessory.id))
+
+## Même AccessoryPlaceholder procédural que le carrousel de CompositionPopup
+## (scenes/atelier/composition_popup.gd::_build_accessory_page) — pas de
+## vrai sprite d'accessoire encore dessiné, voir Design_v5 pour le suivi.
+func _build_accessory_icon(accessory: AccessoryDef) -> Control:
+	var icon := AccessoryPlaceholder.new()
+	icon.custom_minimum_size = SHOP_ACCESSORY_ICON_SIZE
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.set_accessory(accessory)
+	return icon
 
 func _on_buy_accessory(accessory_id: String) -> void:
 	if AccessoryService.buy_accessory(accessory_id):
@@ -170,10 +192,17 @@ func _on_buy_decoration(decoration_id: String) -> void:
 
 ## --- Aides UI ---
 
-func _add_row_label(text: String) -> void:
+## `emphasized` distingue un vrai titre de section (ex. groupes d'accessoires,
+## voir ACCESSORY_GROUP_LABELS) d'un simple message de statut (ex. "graine en
+## attente de plantation") qui partage la même fonction utilitaire mais ne
+## doit pas ressortir visuellement de la même façon.
+func _add_row_label(text: String, emphasized: bool = false) -> void:
 	var label := Label.new()
 	label.text = text
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if emphasized:
+		label.add_theme_color_override("font_color", Palette.PRIMARY)
+		label.add_theme_font_size_override("font_size", 20)
 	content.add_child(label)
 
 var _price_button_width: float = -1.0
@@ -189,10 +218,15 @@ var _price_button_width: float = -1.0
 ## `action_label` — pas de largeur figée dans ce cas, rien à aligner.
 ## `label_shadow_color` avec alpha > 0 ajoute une ombre de texte colorée sur
 ## le label (repère de rareté pour les graines, voir SEED_RARITY_SHADOW) —
-## alpha 0 (défaut) = pas d'ombre.
-func _add_action_row(text: String, disabled: bool, cost: int = -1, action_label: String = "", label_shadow_color: Color = Color(0, 0, 0, 0)) -> Button:
+## alpha 0 (défaut) = pas d'ombre. `icon`, si fourni (voir
+## _build_accessory_icon), se place avant le label — seuls les accessoires en
+## ont un pour l'instant.
+func _add_action_row(text: String, disabled: bool, cost: int = -1, action_label: String = "", label_shadow_color: Color = Color(0, 0, 0, 0), icon: Control = null) -> Button:
 	var row := HBoxContainer.new()
 	content.add_child(row)
+	if icon:
+		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(icon)
 	var label := RichTextLabel.new()
 	label.bbcode_enabled = true
 	label.fit_content = true
@@ -200,6 +234,11 @@ func _add_action_row(text: String, disabled: bool, cost: int = -1, action_label:
 	label.text = text
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# fit_content dimensionne le label sur SON texte, pas sur la hauteur du
+	# bouton-prix (plus grand) — sans ce drapeau, HBoxContainer aligne les
+	# enfants en haut de la ligne par défaut sur l'axe transverse, ce qui
+	# décale visiblement le texte au-dessus du centre du bouton.
+	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if label_shadow_color.a > 0.0:
 		label.add_theme_color_override("font_shadow_color", label_shadow_color)
 		label.add_theme_constant_override("shadow_offset_x", 1)
@@ -226,8 +265,8 @@ func _add_action_row(text: String, disabled: bool, cost: int = -1, action_label:
 ## "Nom — possédé", pour que l'œil reconnaisse tout de suite l'article dans la
 ## liste — seul le bouton passe en contour gris désactivé, valeur remplacée
 ## par "-" (pas de prix, pas d'icône) à la place du prix.
-func _add_owned_row(text: String) -> void:
-	var button := _add_action_row(text, true, -1, "-")
+func _add_owned_row(text: String, icon: Control = null) -> void:
+	var button := _add_action_row(text, true, -1, "-", Color(0, 0, 0, 0), icon)
 	if _price_button_width < 0.0:
 		_price_button_width = Palette.price_button_min_width(self, GOLD_COIN_TEXTURE, 18)
 	button.custom_minimum_size.x = _price_button_width

@@ -184,9 +184,9 @@ répétitions (qui sont déjà traitées en §6.1) :
 
 ```
 valeur = (Σ prix marché de chaque plante)
-         × (pénalité de répétition, §6.1 — ×0.8 si au moins une variété répétée, sinon ×1.00)
-         × (bonus de diversité, §6.2, selon le nombre de distinctes)
-         × (bonus accessoire, inchangé)
+		 × (pénalité de répétition, §6.1 — ×0.8 si au moins une variété répétée, sinon ×1.00)
+		 × (bonus de diversité, §6.2, selon le nombre de distinctes)
+		 × (bonus accessoire, inchangé)
 ```
 
 ### 6.4 Exemples

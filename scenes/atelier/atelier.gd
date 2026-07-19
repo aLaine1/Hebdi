@@ -3,18 +3,17 @@ extends Control
 ## Onglet Atelier : point d'entrée pour composer un bouquet (Sport/fleurs) ou
 ## un panier (Activité/légumes) — la sélection des ingrédients, le prix estimé
 ## et la vente (marché ou quête client, choix automatique) se passent dans
-## CompositionPopup (voir composition_popup.gd). Un bouton flottant façon
-## marque-page ouvre en popup la liste des quêtes actives + le petit boulot du
-## jour (voir QuestPopup.tscn), indépendant de la composition.
+## CompositionPopup (voir composition_popup.gd). Le marque-page de quêtes
+## (QuestPopup) n'est plus propre à cet onglet : il vit désormais au niveau de
+## Main, visible sur les 4 onglets (voir main.gd).
 ##
-## Les deux popups vivent désormais au niveau de Main (voir main.gd), pas ici :
-## un popup doit assombrir tout l'écran, y compris la barre de nav, ce qui est
+## CompositionPopup vit au niveau de Main (voir main.gd), pas ici : un popup
+## doit assombrir tout l'écran, y compris la barre de nav, ce qui est
 ## impossible tant qu'il reste un enfant de cet onglet (rendu/routage d'input
 ## sous la NavBar, elle-même un sibling de ViewContainer sous Main). On se
 ## contente donc d'émettre une demande, exactement comme garden_root.gd le
 ## fait déjà pour settings_requested.
 signal composition_requested(category_id: String, title: String)
-signal quest_requested()
 
 ## category_id -> titre de la composition (Sport/fleurs -> Bouquet, Activité/
 ## légumes -> Panier). La catégorie Leçon (arbres) n'a pas de composition —
@@ -45,6 +44,3 @@ func _on_card_tapped(event: InputEvent, category_id: String) -> void:
 	var tapped: bool = (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed)
 	if tapped:
 		composition_requested.emit(category_id, COMPOSITION_TITLES.get(category_id, ""))
-
-func _on_quest_tab_button_pressed() -> void:
-	quest_requested.emit()

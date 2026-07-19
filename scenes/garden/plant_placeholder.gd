@@ -30,6 +30,25 @@ const FINAL_COLORS := {
 const LEAF_COLOR := Color(0.51, 0.78, 0.46)   # vert tendre des stades intermédiaires
 const STEM_COLOR := Color(0.46, 0.68, 0.38)
 
+## Halo de rareté (Jardin uniquement, voir enable_rarity_glow) : couleurs
+## reprises telles quelles de scenes/market/shop_popup.gd::SEED_RARITY_SHADOW
+## pour rester cohérent avec la boutique de graines. Pas d'entrée COMMON :
+## Dictionary.has() sert directement de test "cette rareté a un halo".
+const RARITY_GLOW_COLORS := {
+	PlantVarietyDef.Rarity.UNCOMMON: Palette.RARITY_SHADOW_UNCOMMON,
+	PlantVarietyDef.Rarity.RARE: Palette.RARITY_SHADOW_RARE,
+	PlantVarietyDef.Rarity.LEGENDARY: Palette.GOLD,
+}
+## Anneaux du halo, du plus grand/faible (indice 0) au plus petit/marqué,
+## en multiplicateur de _platform_radii() — un halo léger, pas un aplat.
+const GLOW_RING_RADIUS_MULTIPLIERS: Array[float] = [1.40, 1.25, 1.12]
+const GLOW_RING_BASE_ALPHAS: Array[float] = [0.08, 0.15, 0.25]
+## Respiration lente d'opacité ("luisance") : jamais totalement invisible,
+## pour que le halo ne "pop" pas en réapparaissant à chaque cycle du pulse.
+const GLOW_PULSE_ALPHA_MIN := 0.55
+const GLOW_PULSE_ALPHA_MAX := 1.0
+const GLOW_PULSE_HALF_PERIOD := 1.8  # secondes ; respiration complète ≈ 3.6 s
+
 var plant_kind: CategoryDef.PlantKind = CategoryDef.PlantKind.FLOWER
 var stage: int = 0
 var max_stage: int = 3
@@ -44,6 +63,15 @@ var _prev_max_stage: int = 3
 var _has_state: bool = false      # false avant le tout premier set_plant (pas de transition à jouer)
 var _transition_progress: float = 1.0  # 1.0 = pas de transition en cours
 var _tween: Tween
+
+## Opt-in, désactivé par défaut : seule parcelle.gd (Jardin) l'active — les
+## cases de l'Herbier (herbarium_cell.gd) n'y touchent jamais, donc restent
+## inchangées même pour une variété de rareté supérieure déjà obtenue.
+@export var enable_rarity_glow: bool = false
+var _has_glow: bool = false
+var _glow_color: Color = Color.TRANSPARENT
+var _glow_pulse_alpha: float = GLOW_PULSE_ALPHA_MAX
+var _glow_tween: Tween
 
 func set_plant(variety_id: String, new_kind: CategoryDef.PlantKind, new_stage: int, new_max_stage: int = 3) -> void:
 	var new_max: int = max(new_max_stage, 1)
@@ -66,6 +94,49 @@ func set_plant(variety_id: String, new_kind: CategoryDef.PlantKind, new_stage: i
 	_has_state = true
 	queue_redraw()
 
+## Halo de rareté (voir enable_rarity_glow) : indépendant de set_plant() pour
+## ne pas faire grandir son contrat vers l'Herbier, qui ne l'appelle jamais
+## (même schéma que fertilizer_particles.emitting, posé en marge de
+## set_plant() par parcelle.gd::_refresh() plutôt que dans set_plant()
+## lui-même). Rarity.COMMON (ou toute rareté absente de RARITY_GLOW_COLORS)
+## éteint le halo.
+func set_rarity_glow(rarity: PlantVarietyDef.Rarity) -> void:
+	if not enable_rarity_glow:
+		return
+	var new_color: Color = RARITY_GLOW_COLORS.get(rarity, Color.TRANSPARENT)
+	var new_has_glow: bool = RARITY_GLOW_COLORS.has(rarity)
+	if new_has_glow == _has_glow and new_color == _glow_color:
+		# _refresh() de la parcelle tourne à CHAQUE arrosage, pas seulement au
+		# changement de variété : sans ce garde, la pulsation redémarrerait
+		# (saut à l'alpha max) à chaque arrosage au lieu de respirer en continu.
+		return
+	_has_glow = new_has_glow
+	_glow_color = new_color
+	if _has_glow:
+		_start_glow_pulse()
+	else:
+		_stop_glow_pulse()
+	queue_redraw()
+
+func _start_glow_pulse() -> void:
+	if _glow_tween and _glow_tween.is_valid():
+		_glow_tween.kill()
+	_glow_pulse_alpha = GLOW_PULSE_ALPHA_MAX
+	_glow_tween = create_tween()
+	_glow_tween.set_loops(0)  # 0 = infini, arrêté seulement par _stop_glow_pulse()
+	_glow_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_glow_tween.tween_method(_set_glow_pulse_alpha, GLOW_PULSE_ALPHA_MAX, GLOW_PULSE_ALPHA_MIN, GLOW_PULSE_HALF_PERIOD)
+	_glow_tween.tween_method(_set_glow_pulse_alpha, GLOW_PULSE_ALPHA_MIN, GLOW_PULSE_ALPHA_MAX, GLOW_PULSE_HALF_PERIOD)
+
+func _stop_glow_pulse() -> void:
+	if _glow_tween and _glow_tween.is_valid():
+		_glow_tween.kill()
+	_glow_tween = null
+
+func _set_glow_pulse_alpha(a: float) -> void:
+	_glow_pulse_alpha = a
+	queue_redraw()
+
 func _start_transition() -> void:
 	_transition_progress = 0.0
 	if _tween and _tween.is_valid():
@@ -81,6 +152,8 @@ func _set_transition_progress(p: float) -> void:
 func _draw() -> void:
 	var radii := _platform_radii()
 	var center := Vector2(size.x * 0.5, size.y - radii.y - 2.0)
+	if enable_rarity_glow and _has_glow:
+		_draw_rarity_glow(center, radii)
 	_draw_platform(center, radii)
 	# La plante s'ancre légèrement au-dessus du centre du plateau : posée
 	# dessus plutôt qu'à cheval pile sur son milieu.
@@ -121,6 +194,15 @@ func _platform_radii() -> Vector2:
 func _draw_platform(center: Vector2, radii: Vector2) -> void:
 	_draw_ellipse(center, radii, Palette.PLATFORM_EDGE)
 	_draw_ellipse(center - Vector2(0, radii.y * 0.14), radii * 0.82, Palette.PLATFORM_TOP)
+
+## Halo de rareté : anneaux concentriques dessinés en tout premier par _draw()
+## (donc entièrement derrière le plateau/la plante/les particules d'engrais),
+## réutilisant _draw_ellipse telle quelle — aucune nouvelle primitive.
+func _draw_rarity_glow(center: Vector2, radii: Vector2) -> void:
+	for i in GLOW_RING_RADIUS_MULTIPLIERS.size():
+		var ring_radii := radii * GLOW_RING_RADIUS_MULTIPLIERS[i]
+		var alpha := GLOW_RING_BASE_ALPHAS[i] * _glow_pulse_alpha
+		_draw_ellipse(center, ring_radii, Color(_glow_color.r, _glow_color.g, _glow_color.b, alpha))
 
 func _draw_ellipse(center: Vector2, radii: Vector2, color: Color, segments: int = 40) -> void:
 	var points := PackedVector2Array()

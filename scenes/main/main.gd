@@ -5,17 +5,23 @@ extends Control
 ## hebdo au lancement.
 ##
 ## Les réglages ne sont plus dans la barre de nav (accès temporaire réservé
-## au développement, voir SettingsOverlay ci-dessous et garden_root.gd côté
-## Jardin) : quand l'onglet Jardin est affiché, on écoute son signal
-## `settings_requested` pour ouvrir l'overlay plutôt que de basculer un onglet.
+## au développement, voir SettingsOverlay ci-dessous) : SettingsButton, en
+## haut à gauche, vit directement ici (pas dans un onglet) et ouvre l'overlay
+## d'un clic direct — visible sur les 4 onglets, comme QuestTabButton en haut
+## à droite (voir plus bas).
 ##
-## CompositionPopup/QuestPopup (Atelier) et ShopPopup (Marché) suivent le même
-## principe : ce sont des enfants de Main (pas des onglets), pour qu'un popup
-## ouvert assombrisse TOUT l'écran y compris NavBar et empêche son usage —
-## impossible s'ils restaient des enfants de l'onglet, puisque NavBar est un
-## sibling de ViewContainer dessiné (et cliqué) par-dessus. Atelier/Marché se
-## contentent d'émettre une demande (composition_requested/quest_requested/
-## shop_requested), reçue ici pendant que l'onglet est affiché.
+## CompositionPopup/ShopPopup suivent un principe voisin : ce sont des enfants
+## de Main (pas des onglets), pour qu'un popup ouvert assombrisse TOUT l'écran
+## y compris NavBar et empêche son usage — impossible s'ils restaient des
+## enfants de l'onglet, puisque NavBar est un sibling de ViewContainer dessiné
+## (et cliqué) par-dessus. Atelier/Marché se contentent d'émettre une demande
+## (composition_requested/shop_requested), reçue ici pendant que l'onglet est
+## affiché.
+##
+## QuestPopup, lui, s'ouvre depuis QuestTabButton — un marque-page qui vit ici
+## directement (pas dans un onglet) : la quête active + le petit boulot du
+## jour ne dépendent d'aucun onglet particulier, il doit rester accessible
+## partout plutôt que seulement depuis l'Atelier (ancien comportement).
 
 const TABS := {
 	"garden": preload("res://scenes/garden/Garden.tscn"),
@@ -63,12 +69,8 @@ func _show_tab(tab_id: String) -> void:
 		_current_view.queue_free()
 	_current_view = TABS[tab_id].instantiate()
 	view_container.add_child(_current_view)
-	if _current_view.has_signal("settings_requested"):
-		_current_view.settings_requested.connect(_on_settings_requested)
 	if _current_view.has_signal("composition_requested"):
 		_current_view.composition_requested.connect(_on_composition_requested)
-	if _current_view.has_signal("quest_requested"):
-		_current_view.quest_requested.connect(_on_quest_requested)
 	if _current_view.has_signal("shop_requested"):
 		_current_view.shop_requested.connect(_on_shop_requested)
 		shop_popup.visibility_changed.connect(_current_view.refresh_gold_label)
@@ -90,7 +92,7 @@ func _on_settings_requested() -> void:
 func _on_composition_requested(category_id: String, title: String) -> void:
 	composition_popup.open(category_id, title)
 
-func _on_quest_requested() -> void:
+func _on_quest_tab_button_pressed() -> void:
 	quest_popup.open()
 
 func _on_shop_requested(kind: String) -> void:

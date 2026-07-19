@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1")
 id = "bouquet_complet"
-display_name = "Premier bouquet 4 variétés vendu"
+display_name = "L'art du bouquet"
 trigger = 3
 threshold = 4

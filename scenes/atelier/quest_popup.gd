@@ -7,14 +7,6 @@ extends Control
 ## pour la quête, mais reste actionnable pour le petit boulot (action directe,
 ## pas de composition nécessaire).
 
-## category_id -> nom de la composition demandée, cohérent avec
-## atelier.gd/COMPOSITION_TITLES (pas d'import croisé pour une const de 2
-## entrées, juste dupliquée ici).
-const _QUEST_TITLES := {
-	"sport": "Bouquet",
-	"activity": "Panier",
-}
-
 @onready var quests_list: VBoxContainer = $Card/VBox/Scroll/Content/QuestsList
 @onready var odd_job_label: RichTextLabel = $Card/VBox/Scroll/Content/OddJobLabel
 @onready var odd_job_button: Button = $Card/VBox/Scroll/Content/OddJobButton
@@ -45,9 +37,17 @@ func _build_quests_list() -> void:
 		child.queue_free()
 	var quest := QuestService.ensure_active_quest()
 
+	# "Requête spéciale" plutôt que le type de composition (Bouquet/Panier) :
+	# ce dernier est déjà dit dans le texte roleplay ci-dessous (_describe_quest),
+	# pas besoin de le répéter en titre — le titre annonce la NATURE de la
+	# section (une commande client), pas la composition attendue. Même
+	# traitement "titre de section" que "Petit boulot du jour" (OddJobTitle
+	# dans QuestPopup.tscn) et que les sous-titres de la boutique
+	# Accessoires (voir shop_popup.gd::_add_row_label, emphasized=true).
 	var title := Label.new()
-	title.text = _QUEST_TITLES.get(quest["category_id"], quest["category_id"])
-	title.add_theme_font_size_override("font_size", 18)
+	title.text = "Requête spéciale"
+	title.add_theme_color_override("font_color", Palette.PRIMARY)
+	title.add_theme_font_size_override("font_size", 20)
 	quests_list.add_child(title)
 
 	var criteria := RichTextLabel.new()
@@ -98,12 +98,18 @@ func _refresh_odd_job() -> void:
 		odd_job_label.text = "Aucun petit boulot disponible aujourd'hui."
 		odd_job_button.visible = false
 		return
+	odd_job_button.visible = true
+	# Le bouton reste visible mais se désactive une fois fait ("Complété"),
+	# plutôt que de disparaître — même convention que le WaterButton du
+	# Jardin ("Terminé", désactivé) : montrer l'état plutôt que le cacher.
 	if job["completed"]:
 		odd_job_label.text = "%s — fait aujourd'hui !" % job["display_name"]
-		odd_job_button.visible = false
+		odd_job_button.text = "Complété"
+		odd_job_button.disabled = true
 	else:
 		odd_job_label.text = "%s — %d %s" % [job["display_name"], job["reward_gold"], Palette.GOLD_ICON_BBCODE]
-		odd_job_button.visible = true
+		odd_job_button.text = "Compléter"
+		odd_job_button.disabled = false
 
 func _on_odd_job_button_pressed() -> void:
 	if OddJobService.complete_today():

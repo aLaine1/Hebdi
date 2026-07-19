@@ -165,6 +165,12 @@ func _build_ingredient_cell(variety_id: String, category_def: CategoryDef, owned
 
 	var cell := PanelContainer.new()
 	cell.custom_minimum_size = CELL_SIZE
+	# CELL_SIZE n'est qu'un plancher : sans ce drapeau, GridContainer laisse
+	# chaque colonne à sa largeur minimale et tasse les 3 colonnes à gauche,
+	# laissant toute la marge en trop d'un seul côté de la grille plutôt que
+	# de la répartir — SIZE_EXPAND_FILL fait grandir les colonnes à parts
+	# égales jusqu'à occuper toute la largeur du popup.
+	cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cell.add_theme_stylebox_override("panel", _SELECTED_STYLE if picked > 0 else _UNSELECTED_STYLE)
 	cell.gui_input.connect(_on_ingredient_gui_input.bind(variety_id))
 
