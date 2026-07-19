@@ -23,6 +23,10 @@ const PRIMARY_DARK := Color(0.361, 0.631, 0.380) # état pressé
 const PRIMARY_LIGHT := Color(0.549, 0.808, 0.565)# état survolé
 const GOLD := Color(0.961, 0.761, 0.278)         # dorure / bonus / succès
 
+# Pastille de pagination inactive (carrousels — Jardin, Atelier) : même taupe
+# que les pastilles de progression des parcelles.
+const DOT_INACTIVE := Color(0.83, 0.80, 0.73)
+
 # Accents par catégorie
 const SPORT := Color(0.400, 0.702, 0.420)       
 const ACTIVITY := Color(0.400, 0.702, 0.420)      

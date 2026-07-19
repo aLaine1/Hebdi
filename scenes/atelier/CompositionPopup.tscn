@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dsrk3ffmb02n1" path="res://scenes/atelier/composition_popup.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/GoldCoin.png" id="2"]
-[ext_resource type="Script" path="res://scenes/atelier/accessory_placeholder.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/ui/paged_carousel.gd" id="4"]
 
 [node name="CompositionPopup" type="Control" unique_id=1498066185]
 layout_mode = 3
@@ -77,61 +77,47 @@ fit_content = true
 scroll_active = false
 autowrap_mode = 2
 
-[node name="AccessoryCarousel" type="HBoxContainer" parent="Card/VBox" unique_id=1040758603]
+[node name="AccessorySection" type="VBoxContainer" parent="Card/VBox" unique_id=1040758603]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="PrevButton" type="Button" parent="Card/VBox/AccessoryCarousel"]
+[node name="AccessoryCarousel" type="HBoxContainer" parent="Card/VBox/AccessorySection"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="PrevButton" type="Button" parent="Card/VBox/AccessorySection/AccessoryCarousel"]
 layout_mode = 2
 custom_minimum_size = Vector2(48, 48)
 theme_type_variation = &"CloseButton"
 theme_override_font_sizes/font_size = 28
 text = "‹"
 
-[node name="CarouselCenter" type="HBoxContainer" parent="Card/VBox/AccessoryCarousel"]
+[node name="Carousel" type="ScrollContainer" parent="Card/VBox/AccessorySection/AccessoryCarousel"]
+custom_minimum_size = Vector2(0, 84)
 layout_mode = 2
 size_flags_horizontal = 3
-alignment = 1
-theme_override_constants/separation = 10
+horizontal_scroll_mode = 3
+vertical_scroll_mode = 0
+script = ExtResource("4")
+peek_ratio = 0.16
 
-[node name="PrevPreview" type="Control" parent="Card/VBox/AccessoryCarousel/CarouselCenter"]
-custom_minimum_size = Vector2(34, 34)
+[node name="PageList" type="HBoxContainer" parent="Card/VBox/AccessorySection/AccessoryCarousel/Carousel"]
 layout_mode = 2
-size_flags_vertical = 4
-modulate = Color(1, 1, 1, 0.45)
-mouse_filter = 2
-script = ExtResource("3")
+size_flags_vertical = 3
+theme_override_constants/separation = 0
 
-[node name="CurrentAccessory" type="VBoxContainer" parent="Card/VBox/AccessoryCarousel/CarouselCenter"]
-layout_mode = 2
-alignment = 1
-
-[node name="AccessoryIcon" type="Control" parent="Card/VBox/AccessoryCarousel/CarouselCenter/CurrentAccessory"]
-custom_minimum_size = Vector2(56, 56)
-layout_mode = 2
-size_flags_horizontal = 4
-mouse_filter = 2
-script = ExtResource("3")
-
-[node name="AccessoryLabel" type="Label" parent="Card/VBox/AccessoryCarousel/CarouselCenter/CurrentAccessory"]
-layout_mode = 2
-horizontal_alignment = 1
-autowrap_mode = 2
-
-[node name="NextPreview" type="Control" parent="Card/VBox/AccessoryCarousel/CarouselCenter"]
-custom_minimum_size = Vector2(34, 34)
-layout_mode = 2
-size_flags_vertical = 4
-modulate = Color(1, 1, 1, 0.45)
-mouse_filter = 2
-script = ExtResource("3")
-
-[node name="NextButton" type="Button" parent="Card/VBox/AccessoryCarousel"]
+[node name="NextButton" type="Button" parent="Card/VBox/AccessorySection/AccessoryCarousel"]
 layout_mode = 2
 custom_minimum_size = Vector2(48, 48)
 theme_type_variation = &"CloseButton"
 theme_override_font_sizes/font_size = 28
 text = "›"
+
+[node name="PageIndicator" type="HBoxContainer" parent="Card/VBox/AccessorySection"]
+unique_name_in_owner = true
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 6
 
 [node name="Actions" type="HBoxContainer" parent="Card/VBox" unique_id=1538063714]
 layout_mode = 2
@@ -147,7 +133,7 @@ icon = ExtResource("2")
 
 [connection signal="gui_input" from="Dim" to="." method="_on_dim_gui_input"]
 [connection signal="pressed" from="Card/VBox/Header/CloseButton" to="." method="_on_close_button_pressed"]
-[connection signal="pressed" from="Card/VBox/AccessoryCarousel/PrevButton" to="." method="_on_prev_button_pressed"]
-[connection signal="gui_input" from="Card/VBox/AccessoryCarousel/CarouselCenter" to="." method="_on_carousel_gui_input"]
-[connection signal="pressed" from="Card/VBox/AccessoryCarousel/NextButton" to="." method="_on_next_button_pressed"]
+[connection signal="pressed" from="Card/VBox/AccessorySection/AccessoryCarousel/PrevButton" to="." method="_on_prev_button_pressed"]
+[connection signal="pressed" from="Card/VBox/AccessorySection/AccessoryCarousel/NextButton" to="." method="_on_next_button_pressed"]
+[connection signal="page_changed" from="Card/VBox/AccessorySection/AccessoryCarousel/Carousel" to="." method="_on_carousel_page_changed"]
 [connection signal="pressed" from="Card/VBox/Actions/SellButton" to="." method="_on_sell_button_pressed"]

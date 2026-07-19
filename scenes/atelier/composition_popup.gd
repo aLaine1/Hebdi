@@ -12,30 +12,34 @@ extends Control
 ## _DIVERSITY_BONUS_BY_DISTINCT_COUNT — un bouquet à diversité 1 reste
 ## vendable, juste nettement moins valorisé, design v4). 2 à 4 plantes au
 ## total, tous stocks/catégories confondus (BouquetService.MIN_ITEMS/
-## MAX_ITEMS). Les accessoires possédés se choisissent via un carrousel à
-## taille FIXE (AccessoryCarousel) plutôt qu'une liste dont la hauteur varie
-## selon le nombre d'accessoires possédés : l'accessoire courant au centre
-## (icône procédurale, voir AccessoryPlaceholder, + nom/utilisations
-## restantes) flanqué d'un aperçu réduit et estompé (modulate alpha, voir
-## CompositionPopup.tscn) des deux voisins immédiats — ça donne tout de suite
-## l'air d'un vrai carrousel plutôt qu'un simple sélecteur, sans qu'on ait à
-## deviner qu'il y a d'autres accessoires à côté. Le swipe horizontal (voir
-## _on_carousel_gui_input — seuil de distance, pas de suivi continu du doigt,
-## contrairement au carrousel du Jardin qui affiche un contenu bien plus
-## grand) est l'interaction privilégiée ; PrevButton/NextButton restent une
-## alternative tap. Un tap direct sur un aperçu voisin est délibérément SANS
-## effet (design : le swipe doit rester le geste naturel, pas concurrencé par
-## un raccourci). Chaque changement d'accessoire (bouton ou swipe, jamais un
-## simple _refresh) glisse+fond l'icône dans le sens du mouvement — voir
-## _animate_icon_transition. Le bouton "Vendre" route automatiquement vers
-## la quête active de la catégorie
-## si la composition matche (récompense fixe), sinon vers la vente au prix
-## marché (BouquetService) — le joueur n'a rien à choisir entre les deux
-## (décision produit explicite).
+## MAX_ITEMS).
+##
+## Les accessoires possédés se choisissent via un vrai carrousel
+## (PagedCarousel, voir scripts/ui/paged_carousel.gd — algorithme repris du
+## carrousel de parcelles du Jardin, non modifié) plutôt que l'ancien
+## sélecteur à icône unique flanquée de deux vignettes figées et non
+## interactives : suivi de doigt continu, flick par vélocité, pastilles de
+## pagination, et aperçu ("peek") réellement tapable des accessoires voisins
+## pour y sauter directement. PrevButton/NextButton restent une alternative
+## non tactile, empruntant le même tween d'accroche que le drag
+## (carousel.go_to_previous/go_to_next). La sélection affichée
+## (_selected_accessory_id) est pilotée par le signal PagedCarousel.
+## page_changed, pas par un swap manuel d'icône. Le bouton "Vendre" route
+## automatiquement vers la quête active de la catégorie si la composition
+## matche (récompense fixe), sinon vers la vente au prix marché
+## (BouquetService) — le joueur n'a rien à choisir entre les deux (décision
+## produit explicite).
 
 const COLUMNS := 3
 const CELL_SIZE := Vector2(96, 118)
 const ICON_SIZE := Vector2(76, 76)
+const ACCESSORY_ICON_SIZE := Vector2(44, 44)
+## Plus petit que le corps de texte par défaut (19, voir Design_v5 §19) :
+## le libellé partage une page étroite avec l'icône dans un carrousel à
+## aperçu ("peek"), pas une rangée pleine largeur — la taille par défaut
+## provoquait des sauts de ligne inutiles sur des noms courts comme
+## "Ruban doré ×5".
+const ACCESSORY_LABEL_FONT_SIZE := 15
 
 const _SELECTED_STYLE := preload("res://scenes/atelier/composition_cell_selected.tres")
 const _UNSELECTED_STYLE := preload("res://scenes/atelier/composition_cell_unselected.tres")
@@ -45,33 +49,18 @@ const _GOLD_COIN_TEXTURE := preload("res://assets/sprites/GoldCoin.png")
 @onready var ingredients_grid: GridContainer = $Card/VBox/Scroll/Content/IngredientsGrid
 @onready var empty_label: Label = $Card/VBox/Scroll/Content/EmptyLabel
 @onready var price_label: RichTextLabel = $Card/VBox/PriceLabel
-@onready var prev_button: Button = $Card/VBox/AccessoryCarousel/PrevButton
-@onready var next_button: Button = $Card/VBox/AccessoryCarousel/NextButton
-@onready var prev_preview: AccessoryPlaceholder = $Card/VBox/AccessoryCarousel/CarouselCenter/PrevPreview
-@onready var next_preview: AccessoryPlaceholder = $Card/VBox/AccessoryCarousel/CarouselCenter/NextPreview
-@onready var accessory_icon: AccessoryPlaceholder = $Card/VBox/AccessoryCarousel/CarouselCenter/CurrentAccessory/AccessoryIcon
-@onready var accessory_label: Label = $Card/VBox/AccessoryCarousel/CarouselCenter/CurrentAccessory/AccessoryLabel
+@onready var prev_button: Button = $Card/VBox/AccessorySection/AccessoryCarousel/PrevButton
+@onready var next_button: Button = $Card/VBox/AccessorySection/AccessoryCarousel/NextButton
+@onready var carousel: PagedCarousel = $Card/VBox/AccessorySection/AccessoryCarousel/Carousel
+@onready var page_indicator: Control = %PageIndicator
 @onready var sell_button: Button = $Card/VBox/Actions/SellButton
-
-## Seuil de distance (en pixels logiques du Control, indépendant de la
-## densité de l'écran) au-delà duquel un glissement sur le carrousel compte
-## comme un swipe plutôt qu'un simple tap — voir _on_carousel_gui_input.
-const _SWIPE_THRESHOLD := 30.0
-## Distance et durée du glissement d'icône lors d'un changement d'accessoire
-## (voir _animate_icon_transition) — assez court pour rester réactif à des
-## swipes répétés, assez large pour se voir clairement sur une icône de 56px.
-const _SLIDE_DISTANCE := 46.0
-const _SLIDE_DURATION := 0.2
 
 var _category_id: String = ""
 var _selected: Dictionary = {}  # variety_id -> quantité choisie (somme <= MAX_ITEMS)
 var _selected_accessory_id: String = ""
 var _owned_accessories: Array[AccessoryDef] = []  # famille de _category_id, reconstruit à chaque _refresh()
-var _displayed_accessory: AccessoryDef = null  # ce qu'affiche actuellement accessory_icon, pour le clone sortant
-var _slide_tween: Tween
-var _outgoing_icon: AccessoryPlaceholder = null  # clone en cours de sortie, pour le nettoyer si une nouvelle transition l'interrompt
-var _carousel_drag_start_x: float = 0.0
-var _carousel_dragging: bool = false
+var _displayed_accessory_ids: Array[String] = []  # ids affichés dans le carrousel, pour détecter un vrai changement (voir _build_accessory_carousel)
+var _accessory_page_labels: Array[Label] = []  # parallèle à _owned_accessories, pour rafraîchir le texte sans reconstruire les pages
 
 ## Même largeur figée que les boutons-prix du Marché (voir
 ## Palette.price_button_min_width et shop_popup.gd::_add_action_row), centré
@@ -87,6 +76,12 @@ func open(category_id: String, title: String) -> void:
 	_selected.clear()
 	var default_accessory: AccessoryDef = ContentDB.get_default_accessory(category_id)
 	_selected_accessory_id = default_accessory.id if default_accessory else ""
+	## Force _build_accessory_carousel à traiter le prochain _refresh() comme
+	## un changement, même si l'ensemble d'accessoires possédés est identique
+	## à la dernière fermeture — sinon le carrousel resterait scrollé sur
+	## l'accessoire affiché lors de la session précédente au lieu de revenir
+	## sur le nouveau _selected_accessory_id (défaut de la catégorie).
+	_displayed_accessory_ids = []
 	visible = true
 	_refresh()
 
@@ -223,20 +218,52 @@ func _cycle_ingredient(variety_id: String) -> void:
 ## Reconstruit la liste des accessoires possédés de la famille de cette
 ## catégorie (rubans/fils pour un bouquet, paniers/cagettes pour un panier —
 ## voir AccessoryDef.category_id ; alternatives pas encore achetées exclues,
-## voir AccessoryService.is_owned, direction le Marché pour ça), puis affiche
-## celui actuellement sélectionné — ou le premier de la liste si l'accessoire
-## choisi n'y est plus (lot épuisé entre-temps, déjà retombé sur le défaut
-## via _prune_selection avant cet appel).
+## voir AccessoryService.is_owned, direction le Marché pour ça).
+##
+## Différentiel exprès : cette fonction est appelée à CHAQUE _refresh(), y
+## compris pour un simple tap sur une plante sans rapport avec les
+## accessoires. Si l'ensemble d'ids possédés n'a pas changé depuis le dernier
+## appel, on ne touche pas au carrousel (pas de clear_pages/add_page/
+## jump_to_page) — seulement le texte des libellés au cas où (utilisations
+## restantes) — pour ne jamais faire sauter/clignoter le carrousel sur un
+## rafraîchissement qui ne le concerne pas. Seul un changement réel de
+## l'ensemble (achat, lot épuisé, ou changement de catégorie via open())
+## reconstruit les pages et resynchronise _selected_accessory_id.
 func _build_accessory_carousel() -> void:
+	var new_accessories: Array[AccessoryDef] = []
 	## .assign() plutôt qu'une réaffectation directe (=) : get_accessories_for_category
 	## renvoie un Array générique (non typé), et GDScript refuse au runtime
 	## d'assigner un Array générique à une variable Array[AccessoryDef] —
 	## .assign() copie les éléments avec la vérification de type attendue.
-	_owned_accessories.assign(ContentDB.get_accessories_for_category(_category_id).filter(
+	new_accessories.assign(ContentDB.get_accessories_for_category(_category_id).filter(
 		func(a: AccessoryDef) -> bool: return AccessoryService.is_owned(a.id)
 	))
-	var index := _current_accessory_index()
-	_show_accessory_at(maxi(index, 0))  # direction=0 (défaut) : pas d'animation, simple rafraîchissement
+	var new_ids: Array[String] = []
+	new_ids.assign(new_accessories.map(func(a: AccessoryDef) -> String: return a.id))
+	var changed := new_ids != _displayed_accessory_ids
+	_owned_accessories = new_accessories
+
+	if changed:
+		_displayed_accessory_ids = new_ids
+		carousel.clear_pages()
+		_accessory_page_labels.clear()
+		for accessory in _owned_accessories:
+			var label := Label.new()
+			carousel.add_page(_build_accessory_page(accessory, label))
+			_accessory_page_labels.append(label)
+		var index := maxi(_current_accessory_index(), 0)
+		if not _owned_accessories.is_empty():
+			_selected_accessory_id = _owned_accessories[index].id
+		carousel.jump_to_page(index)  # instantané, pas de tween — même intention que l'ancien direction=0
+	else:
+		_refresh_accessory_labels()
+
+	var multiple: bool = _owned_accessories.size() > 1
+	prev_button.visible = multiple
+	next_button.visible = multiple
+	prev_button.disabled = not multiple
+	next_button.disabled = not multiple
+	page_indicator.visible = multiple
 
 func _current_accessory_index() -> int:
 	for i in _owned_accessories.size():
@@ -244,114 +271,72 @@ func _current_accessory_index() -> int:
 			return i
 	return -1
 
-## Affiche l'accessoire à `index`, en bouclant (le carrousel "tourne" : après
-## le dernier revient au premier, et inversement) — met à jour l'icône
-## procédurale, le libellé, les deux aperçus voisins (flanquant le centre, en
-## réduit/estompé — voir CompositionPopup.tscn) et le prix de vente, SANS
-## reconstruire toute la popup (contrairement à _refresh) : un tap sur une
-## flèche ou un swipe ne doit pas faire clignoter la grille d'ingrédients pour
-## rien. `direction` (+1/-1) anime un glissement dans ce sens (voir
-## _animate_icon_transition) ; 0 (défaut, utilisé par _build_accessory_carousel
-## à chaque _refresh) met à jour instantanément, sans animation — un tap sur
-## une plante ne doit pas faire glisser le carrousel pour rien.
-func _show_accessory_at(index: int, direction: int = 0) -> void:
-	var multiple: bool = _owned_accessories.size() > 1
-	prev_button.disabled = not multiple
-	next_button.disabled = not multiple
-	prev_preview.visible = multiple
-	next_preview.visible = multiple
-	if _owned_accessories.is_empty():
+## Une page = icône procédurale (AccessoryPlaceholder, réutilisée telle
+## quelle) + libellé, centrés — le `label` est construit par l'appelant et
+## injecté ici pour rester accessible ensuite via _accessory_page_labels
+## sans avoir à retraverser l'arbre de nœuds du carrousel.
+##
+## `page` est directement le VBoxContainer, PAS un CenterContainer qui
+## l'envelopperait : un CenterContainer place son enfant à SA taille minimale
+## propre plutôt que de l'étirer sur la largeur allouée — et la taille
+## minimale d'un Label en autowrap s'effondre à un mot, pas à la largeur du
+## texte complet. Résultat, avec un CenterContainer, le libellé se voyait
+## comprimé sur une largeur minuscule et sautait des lignes inutilement même
+## quand la page avait largement la place. Un VBoxContainer nu, lui, étire
+## ses enfants sans drapeau "shrink" sur toute sa largeur (le libellé n'en a
+## pas, l'icône si, via SIZE_SHRINK_CENTER) — le texte se centre visuellement
+## via horizontal_alignment, pas en rétrécissant son conteneur.
+func _build_accessory_page(accessory: AccessoryDef, label: Label) -> Control:
+	var page := VBoxContainer.new()
+	page.alignment = BoxContainer.ALIGNMENT_CENTER
+
+	var icon := AccessoryPlaceholder.new()
+	icon.custom_minimum_size = ACCESSORY_ICON_SIZE
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	icon.set_accessory(accessory)
+	page.add_child(icon)
+
+	label.text = _accessory_label_text(accessory)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD
+	label.add_theme_font_size_override("font_size", ACCESSORY_LABEL_FONT_SIZE)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	page.add_child(label)
+
+	return page
+
+## Même convention "×N" que les quantités de plantes dans cette même popup
+## (voir quantity_label plus haut) : le nombre d'utilisations restantes du
+## lot (design v4 §1-2) plutôt que le bonus, qui lui ne change jamais tant
+## qu'on n'achète pas un autre accessoire.
+func _accessory_label_text(accessory: AccessoryDef) -> String:
+	return accessory.display_name if accessory.is_default else "%s ×%d" % [accessory.display_name, AccessoryService.remaining_uses(accessory.id)]
+
+## Filet de sécurité pour l'appel "ensemble inchangé" de _build_accessory_carousel :
+## en pratique les utilisations restantes ne peuvent pas changer sans qu'une
+## vente ferme le popup (donc sans que l'ensemble d'ids change aussi), mais
+## rafraîchir le texte en place reste correct et sans risque de clignotement.
+func _refresh_accessory_labels() -> void:
+	for i in _owned_accessories.size():
+		if i < _accessory_page_labels.size():
+			_accessory_page_labels[i].text = _accessory_label_text(_owned_accessories[i])
+
+## Suit le carrousel plutôt que de le piloter : la page affichée change en
+## réponse au drag/flick/bouton/tap-sur-voisine (voir PagedCarousel), et
+## c'est CE signal, une fois l'accroche stabilisée, qui met à jour la
+## sélection — couvre uniformément tous les chemins de navigation.
+func _on_carousel_page_changed(index: int) -> void:
+	if index < 0 or index >= _owned_accessories.size():
 		return
-	index = wrapi(index, 0, _owned_accessories.size())
-	var accessory: AccessoryDef = _owned_accessories[index]
-	_selected_accessory_id = accessory.id
-
-	if direction != 0 and _displayed_accessory != null and _displayed_accessory.id != accessory.id:
-		_animate_icon_transition(accessory, direction)
-	else:
-		accessory_icon.set_accessory(accessory)
-	_displayed_accessory = accessory
-
-	## Même convention "×N" que les quantités de plantes dans cette même popup
-	## (voir quantity_label plus haut) : le nombre d'utilisations restantes du
-	## lot (design v4 §1-2) plutôt que le bonus, qui lui ne change jamais tant
-	## qu'on n'achète pas un autre accessoire.
-	accessory_label.text = accessory.display_name if accessory.is_default else "%s ×%d" % [accessory.display_name, AccessoryService.remaining_uses(accessory.id)]
-	if multiple:
-		var count := _owned_accessories.size()
-		prev_preview.set_accessory(_owned_accessories[wrapi(index - 1, 0, count)])
-		next_preview.set_accessory(_owned_accessories[wrapi(index + 1, 0, count)])
+	_selected_accessory_id = _owned_accessories[index].id
 	_update_price_and_actions()
 
-## Glissement + fondu dans le sens du mouvement (direction +1 = "suivant",
-## le contenu arrive depuis la droite comme l'aperçu qui s'y trouvait ;
-## -1 = "précédent", arrive depuis la gauche) : un clone temporaire affiche
-## l'ANCIEN accessoire et glisse hors du cadre en s'estompant, pendant que
-## l'icône réelle (déjà mise à jour avec le nouvel accessoire) glisse depuis
-## le bord opposé jusqu'à sa place. Même esprit que le fondu+pop de
-## PlantPlaceholder (scenes/garden/plant_placeholder.gd) pour un changement de
-## stade, mais en glissement horizontal — plus adapté à la sémantique "on
-## tourne le carrousel" qu'un grossissement. Le clone est ajouté au popup
-## lui-même (pas dans le VBoxContainer de l'icône) : un Container repositionne
-## tout nouvel enfant selon sa mise en page, ce qui casserait le calque exact
-## par-dessus l'icône réelle.
-func _animate_icon_transition(accessory: AccessoryDef, direction: int) -> void:
-	if _slide_tween and _slide_tween.is_valid():
-		_slide_tween.kill()
-	if _outgoing_icon and is_instance_valid(_outgoing_icon):
-		_outgoing_icon.queue_free()  # transition précédente interrompue (swipe/tap répété) : son propre nettoyage (tween_callback) ne se déclenchera jamais puisqu'on vient de tuer son tween
-
-	var outgoing := AccessoryPlaceholder.new()
-	outgoing.size = accessory_icon.size
-	outgoing.global_position = accessory_icon.global_position
-	outgoing.set_accessory(_displayed_accessory)
-	add_child(outgoing)
-	_outgoing_icon = outgoing
-
-	accessory_icon.set_accessory(accessory)
-	var base_x: float = accessory_icon.position.x
-	accessory_icon.position.x = base_x + direction * _SLIDE_DISTANCE
-	accessory_icon.modulate.a = 0.0
-
-	_slide_tween = create_tween()
-	_slide_tween.set_parallel(true)
-	_slide_tween.tween_property(outgoing, "position:x", outgoing.position.x - direction * _SLIDE_DISTANCE, _SLIDE_DURATION).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	_slide_tween.tween_property(outgoing, "modulate:a", 0.0, _SLIDE_DURATION)
-	_slide_tween.tween_property(accessory_icon, "position:x", base_x, _SLIDE_DURATION).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	_slide_tween.tween_property(accessory_icon, "modulate:a", 1.0, _SLIDE_DURATION)
-	_slide_tween.chain().tween_callback(func() -> void:
-		outgoing.queue_free()
-		if _outgoing_icon == outgoing:
-			_outgoing_icon = null
-	)
-
 func _on_prev_button_pressed() -> void:
-	_show_accessory_at(_current_accessory_index() - 1, -1)
+	carousel.go_to_previous()
 
 func _on_next_button_pressed() -> void:
-	_show_accessory_at(_current_accessory_index() + 1, 1)
-
-## Swipe horizontal sur l'icône/le libellé : un seuil de distance au
-## relâchement plutôt qu'un suivi continu du doigt (contrairement au
-## carrousel du Jardin, garden.gd, qui anime tout un écran de contenu — ici
-## un simple pas suffit, pas besoin de faire glisser visuellement l'icône).
-## Souris uniquement, même raison que _on_ingredient_gui_input : un OR avec
-## InputEventScreenTouch ferait avancer de 2 crans par tap Android (émulation
-## tactile->souris).
-func _on_carousel_gui_input(event: InputEvent) -> void:
-	if not (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT):
-		return
-	var mouse_event := event as InputEventMouseButton
-	if mouse_event.pressed:
-		_carousel_drag_start_x = mouse_event.position.x
-		_carousel_dragging = true
-	elif _carousel_dragging:
-		_carousel_dragging = false
-		var delta: float = mouse_event.position.x - _carousel_drag_start_x
-		if delta <= -_SWIPE_THRESHOLD:
-			_on_next_button_pressed()
-		elif delta >= _SWIPE_THRESHOLD:
-			_on_prev_button_pressed()
+	carousel.go_to_next()
 
 ## Le bouton Vendre affiche directement la valeur (icône + nombre, voir
 ## CompositionPopup.tscn) plutôt qu'un simple texte "Vendre" — plus dense
