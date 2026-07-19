@@ -25,12 +25,24 @@ const BADGE_PATHS: Array[String] = [
 	"res://data/badges/panier.tres",
 	"res://data/badges/verger.tres",
 ]
-## Accessoires de personnalisation (design v3 §6) — coûts/bonus indicatifs,
-## [POINT OUVERT] à calibrer (design v3 §13).
+## Accessoires de personnalisation (design v3 §6), 2 familles par category_id
+## (sport -> rubans/fils de bouquet, activity -> paniers/cagettes) — chacune
+## avec un accessoire par défaut (is_default, x1.0 neutre, cordon_blanc/
+## sac_papier) en tête de liste, puis les alternatives achetables. Coûts/bonus
+## indicatifs, [POINT OUVERT] à calibrer (design v3 §13).
 const ACCESSORY_PATHS: Array[String] = [
-	"res://data/accessories/ruban.tres",
-	"res://data/accessories/panier_accessoire.tres",
-	"res://data/accessories/emballage.tres",
+	"res://data/accessories/cordon_blanc.tres",
+	"res://data/accessories/cordon_jute.tres",
+	"res://data/accessories/ruban_rose.tres",
+	"res://data/accessories/ruban_rouge.tres",
+	"res://data/accessories/ruban_bleu.tres",
+	"res://data/accessories/cordon_dore.tres",
+	"res://data/accessories/ruban_dore.tres",
+	"res://data/accessories/sac_papier.tres",
+	"res://data/accessories/sac_tissu.tres",
+	"res://data/accessories/cagette_plastique.tres",
+	"res://data/accessories/cagette_bois.tres",
+	"res://data/accessories/panier_osier.tres",
 ]
 ## Petits boulots quotidiens (design v3 §8) — indépendants des 3 catégories
 ## principales, aucun bonus/coût à calibrer ici (juste une petite récompense
@@ -148,6 +160,26 @@ func get_badge_for_category(category_id: String) -> BadgeDef:
 
 func get_accessories() -> Array:
 	return accessories.values()
+
+## Accessoires achetables uniquement (hors accessoire par défaut de chaque
+## catégorie, is_default) — utilisé là où un id "gratuit et déjà possédé"
+## n'a pas de sens (ex. tirage de tag de quête aléatoire, voir
+## QuestService._generate_random_quest : exiger un accessoire que le joueur
+## a déjà par défaut donnerait une quête triviale).
+func get_purchasable_accessories() -> Array:
+	return accessories.values().filter(func(a: AccessoryDef) -> bool: return not a.is_default)
+
+func get_accessories_for_category(category_id: String) -> Array:
+	return accessories.values().filter(func(a: AccessoryDef) -> bool: return a.category_id == category_id)
+
+## L'unique accessoire is_default de la catégorie (cordon_blanc/sac_papier),
+## ou null si aucun n'est authored pour cette catégorie — voir
+## CompositionPopup.open() pour la présélection.
+func get_default_accessory(category_id: String) -> AccessoryDef:
+	for a: AccessoryDef in get_accessories_for_category(category_id):
+		if a.is_default:
+			return a
+	return null
 
 func get_accessory(id: String) -> AccessoryDef:
 	return accessories.get(id)

@@ -37,10 +37,14 @@ func test_buy_seed_rejects_common_rarity() -> void:
 	is_true(not SeedShopService.buy_seed("sport", PlantVarietyDef.Rarity.COMMON), "palier commune -> achat refusé")
 	eq(SaveManager.data["gold_currency"], 999, "or inchangé")
 
+## "lesson" (arbres) plutôt que "sport" : depuis l'ajout de rarity.txt réels
+## pour tester l'onglet Graines (flower_008 = légendaire), sport a maintenant
+## une vraie variété légendaire — lesson reste sans rarity.txt et convient
+## donc mieux pour vérifier le rejet "aucune variété de ce palier".
 func test_buy_seed_rejects_when_no_variety_of_that_rarity_exists() -> void:
 	_fresh(2026, 1, 5)
 	SaveManager.data["gold_currency"] = 999
-	is_true(not SeedShopService.buy_seed("sport", PlantVarietyDef.Rarity.EPIC), "aucune variété épique dans sport -> achat refusé")
+	is_true(not SeedShopService.buy_seed("lesson", PlantVarietyDef.Rarity.LEGENDARY), "aucune variété légendaire dans lesson -> achat refusé")
 
 func test_buy_seed_success_deducts_gold_and_locks_category() -> void:
 	_fresh(2026, 1, 5)
@@ -56,13 +60,13 @@ func test_buy_seed_success_deducts_gold_and_locks_category() -> void:
 func test_buy_seed_rejects_when_already_locked() -> void:
 	_fresh(2026, 1, 5)
 	_register_test_variety("test_rare_sport", "sport", PlantVarietyDef.Rarity.RARE)
-	_register_test_variety("test_epic_sport", "sport", PlantVarietyDef.Rarity.EPIC)
+	_register_test_variety("test_legendary_sport", "sport", PlantVarietyDef.Rarity.LEGENDARY)
 	SaveManager.data["gold_currency"] = 999
 	is_true(SeedShopService.buy_seed("sport", PlantVarietyDef.Rarity.RARE), "premier achat réussi")
-	is_true(not SeedShopService.buy_seed("sport", PlantVarietyDef.Rarity.EPIC), "deuxième achat refusé -> catégorie déjà verrouillée")
+	is_true(not SeedShopService.buy_seed("sport", PlantVarietyDef.Rarity.LEGENDARY), "deuxième achat refusé -> catégorie déjà verrouillée")
 	eq(SeedShopService.get_pending_rarity("sport"), PlantVarietyDef.Rarity.RARE, "le palier en attente reste le premier acheté")
 	_unregister_test_variety("test_rare_sport")
-	_unregister_test_variety("test_epic_sport")
+	_unregister_test_variety("test_legendary_sport")
 
 func test_buy_seed_rejects_insufficient_gold() -> void:
 	_fresh(2026, 1, 5)
@@ -76,6 +80,12 @@ func test_consume_pending_seed_returns_empty_when_none() -> void:
 	_fresh(2026, 1, 5)
 	eq(SeedShopService.consume_pending_seed("sport"), "", "aucun achat en attente -> \"\"")
 
+## Vérifie le palier tiré (rare), pas l'identité exacte de la variété : depuis
+## l'ajout de rarity.txt réels pour tester l'onglet Graines, sport a aussi une
+## vraie variété rare (flower_006) en plus de celle injectée ici — un tirage
+## uniforme entre les deux serait un test flaky s'il fallait deviner laquelle
+## sort (même piège que celui documenté dans
+## test_buy_seed_rejects_when_no_variety_of_that_rarity_exists ci-dessus).
 func test_purchased_seed_restricts_next_draw_to_its_rarity() -> void:
 	_fresh(2026, 1, 5)
 	HabitService.check_week_rollover()  # ouvre le cycle W02 avec le tirage commun habituel
@@ -86,7 +96,9 @@ func test_purchased_seed_restricts_next_draw_to_its_rarity() -> void:
 	IsoWeek._set_fixed_now(2026, 1, 12)  # semaine suivante -> nouveau cycle
 	HabitService.check_week_rollover()
 
-	eq(SaveManager.data["categories"]["sport"]["variety_id"], "test_rare_sport", "seule variété rare disponible -> plantée à la place du tirage commun")
+	var variety_id: String = SaveManager.data["categories"]["sport"]["variety_id"]
+	var variety: PlantVarietyDef = ContentDB.get_variety(variety_id)
+	is_true(variety != null and variety.category_id == "sport" and variety.rarity == PlantVarietyDef.Rarity.RARE, "palier acheté (rare) respecté au lieu du tirage commun")
 	is_true(not SeedShopService.is_locked("sport"), "onglet réactivé une fois la graine plantée")
 	eq(SeedShopService.get_pending_rarity("sport"), -1, "plus d'achat en attente après plantation")
 	_unregister_test_variety("test_rare_sport")

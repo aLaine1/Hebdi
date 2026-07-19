@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AccessoryDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/accessory_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "cordon_dore"
+display_name = "Cordon doré"
+cost_gold = 90
+bonus_multiplier = 1.25
+tag = "cordon_dore"
+category_id = "sport"
+swatch_color = Color(0.961, 0.761, 0.278, 1)

@@ -4,13 +4,13 @@ extends Resource
 ## Commune par défaut (repli si rarity.txt absent/invalide, voir
 ## SpriteLibrary.get_rarity) : une variété déposée sans rarity.txt doit rester
 ## piochable dans le pool commun plutôt que de disparaître du tirage.
-enum Rarity { COMMON, UNCOMMON, RARE, EPIC }
+enum Rarity { COMMON, UNCOMMON, RARE, LEGENDARY }
 
 const _RARITY_BY_NAME := {
 	"commune": Rarity.COMMON,
 	"peu_commune": Rarity.UNCOMMON,
 	"rare": Rarity.RARE,
-	"epique": Rarity.EPIC,
+	"legendaire": Rarity.LEGENDARY,
 }
 
 @export var id: String = ""
@@ -30,7 +30,7 @@ func get_display_name() -> String:
 	return name if not name.is_empty() else id
 
 ## Traduit le contenu brut de rarity.txt ("commune", "peu_commune", "rare",
-## "epique") en enum. Toute valeur absente ou non reconnue retombe sur COMMON
+## "legendaire") en enum. Toute valeur absente ou non reconnue retombe sur COMMON
 ## (fichier pas encore déposé, coquille, variété pilote sans rareté définie).
 static func rarity_from_string(raw: String) -> Rarity:
 	return _RARITY_BY_NAME.get(raw.strip_edges(), Rarity.COMMON)

@@ -16,7 +16,7 @@ const _QUEST_TITLES := {
 }
 
 @onready var quests_list: VBoxContainer = $Card/VBox/Scroll/Content/QuestsList
-@onready var odd_job_label: Label = $Card/VBox/Scroll/Content/OddJobLabel
+@onready var odd_job_label: RichTextLabel = $Card/VBox/Scroll/Content/OddJobLabel
 @onready var odd_job_button: Button = $Card/VBox/Scroll/Content/OddJobButton
 
 func open() -> void:
@@ -26,9 +26,11 @@ func open() -> void:
 func close() -> void:
 	visible = false
 
+## Ferme au relâchement : voir le commentaire équivalent dans
+## composition_popup.gd (ce popup vit aussi au niveau de Main, par-dessus la
+## NavBar).
 func _on_dim_gui_input(event: InputEvent) -> void:
-	var tapped: bool = (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed)
-	if tapped:
+	if event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		close()
 
 func _on_close_button_pressed() -> void:
@@ -48,7 +50,10 @@ func _build_quests_list() -> void:
 	title.add_theme_font_size_override("font_size", 18)
 	quests_list.add_child(title)
 
-	var criteria := Label.new()
+	var criteria := RichTextLabel.new()
+	criteria.bbcode_enabled = true
+	criteria.fit_content = true
+	criteria.scroll_active = false
 	criteria.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	criteria.text = _describe_quest(quest)
 	quests_list.add_child(criteria)
@@ -62,7 +67,7 @@ func _describe_quest(quest: Dictionary) -> String:
 	var story: String = quest.get("flavor", "")
 	if story.is_empty():
 		story = _describe_random_quest(quest)
-	return "%s\n\nRécompense : %d Pièces d'or." % [story, int(quest["reward_gold"])]
+	return "%s\n\nRécompense : %d %s." % [story, int(quest["reward_gold"]), Palette.GOLD_ICON_BBCODE]
 
 func _describe_random_quest(quest: Dictionary) -> String:
 	var noun := "bouquet" if quest["category_id"] == "sport" else "panier"
@@ -97,7 +102,7 @@ func _refresh_odd_job() -> void:
 		odd_job_label.text = "%s — fait aujourd'hui !" % job["display_name"]
 		odd_job_button.visible = false
 	else:
-		odd_job_label.text = "%s — %d Pièces d'or" % [job["display_name"], job["reward_gold"]]
+		odd_job_label.text = "%s — %d %s" % [job["display_name"], job["reward_gold"], Palette.GOLD_ICON_BBCODE]
 		odd_job_button.visible = true
 
 func _on_odd_job_button_pressed() -> void:

@@ -4,7 +4,7 @@ extends Node
 ## dans un script ne doit jamais rendre une sauvegarde existante illisible.
 
 const SAVE_PATH := "user://save.json"
-const SCHEMA_VERSION := 7
+const SCHEMA_VERSION := 8
 
 var data: Dictionary = {}
 
@@ -54,7 +54,7 @@ func _default_data() -> Dictionary:
 		"market": {"week_id": "", "prices": {}},  # prix figés pour la semaine ISO courante
 		"quests": {"active": {}, "completed": [], "tutorial_index": 0},
 		"achievements": {},             # achievement_id -> date de déblocage (String)
-		"owned_accessories": [],        # accessory_id[] — jamais consommé, jamais vendable
+		"owned_accessories": {},        # accessory_id -> utilisations restantes (lot de 5 à l'achat, design v4)
 		"odd_jobs": {"day": "", "job_id": "", "completed": false},  # petit boulot du jour (design v3 §8)
 		"owned_decorations": [],        # decoration_id[] — jamais vendable, sink cosmétique pur
 		"equipped_decorations": {},      # slot (int) -> decoration_id équipé
@@ -94,6 +94,10 @@ func _migrate(raw: Dictionary) -> Dictionary:
 	if version < 7:
 		_migrate_v6_to_v7(raw)
 		version = 7
+
+	if version < 8:
+		_migrate_v7_to_v8(raw)
+		version = 8
 
 	raw["schema_version"] = version
 
@@ -176,6 +180,22 @@ func _migrate_v6_to_v7(raw: Dictionary) -> void:
 		"completed": raw.get("quests", {}).get("completed", []),
 		"tutorial_index": 4,
 	}
+
+## V7 -> V8 : les accessoires passent d'un achat unique permanent à un lot de
+## 5 utilisations (design_v4_economy_rebalance.md §1-2) — `owned_accessories`
+## change de forme (Array[String] "possédé ou non" -> Dictionary
+## accessory_id -> utilisations restantes). Un accessoire déjà possédé sur une
+## save existante reçoit un lot neuf de 5 utilisations plutôt que d'être perdu
+## ou laissé à 0 (principe "jamais punitif", cohérent avec le reste du
+## projet) — le nombre 5 correspond à AccessoryService.LOT_SIZE au moment de
+## cette migration, dupliqué ici en dur comme les migrations précédentes
+## (ex. _migrate_v5_to_v6) plutôt que référencé depuis un autre autoload.
+func _migrate_v7_to_v8(raw: Dictionary) -> void:
+	var owned: Array = raw.get("owned_accessories", [])
+	var uses: Dictionary = {}
+	for accessory_id in owned:
+		uses[accessory_id] = 5
+	raw["owned_accessories"] = uses
 
 ## Crédite amount Pièces d'or ET le compteur vie entière (design v3 §10,
 ## GOLD_MILESTONE se base sur le cumulé, pas le solde courant) — point de

@@ -4,8 +4,10 @@
 
 [resource]
 script = ExtResource("1")
-id = "ruban"
-display_name = "Ruban rouge"
-cost_gold = 30
-bonus_multiplier = 1.1
-tag = "ruban"
+id = "cagette_plastique"
+display_name = "Cagette en plastique"
+cost_gold = 40
+bonus_multiplier = 1.12
+tag = "cagette_plastique"
+category_id = "activity"
+swatch_color = Color(0.55, 0.75, 0.85, 1)

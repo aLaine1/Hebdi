@@ -1,17 +1,140 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scenes/journal/journal.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/Herbier.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/Suivi.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/Succès.png" id="4"]
 
-[node name="Journal" type="VBoxContainer"]
+[sub_resource type="StyleBoxEmpty" id="NoCardStyle"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+
+[node name="Journal" type="Control"]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("1")
 
-[node name="SubTabBar" type="HBoxContainer" parent="."]
-layout_mode = 2
-theme_override_constants/separation = 0
+[node name="Header" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 24.0
+offset_top = 90.0
+offset_right = -24.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
 
-[node name="ViewContainer" type="Control" parent="."]
+[node name="Heading" type="Label" parent="Header"]
 layout_mode = 2
-size_flags_vertical = 3
+theme_override_font_sizes/font_size = 22
+text = "Journal"
+horizontal_alignment = 1
+
+[node name="Heading2" type="Label" parent="Header"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.44, 0.4, 0.34, 1)
+theme_override_font_sizes/font_size = 19
+text = "Fais un point sur ta productivité"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Icons" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 180.0
+offset_right = -10.0
+offset_bottom = -24.0
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="TopRow" type="CenterContainer" parent="Icons"]
+layout_mode = 2
+
+[node name="HerbariumCard" type="PanelContainer" parent="Icons/TopRow"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("NoCardStyle")
+
+[node name="VBox" type="VBoxContainer" parent="Icons/TopRow/HerbariumCard"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Icons/TopRow/HerbariumCard/VBox"]
+custom_minimum_size = Vector2(135, 135)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Icons/TopRow/HerbariumCard/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+horizontal_alignment = 1
+text = "Herbier"
+
+[node name="BottomRow" type="HBoxContainer" parent="Icons"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="TrackerCard" type="PanelContainer" parent="Icons/BottomRow"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("NoCardStyle")
+
+[node name="VBox" type="VBoxContainer" parent="Icons/BottomRow/TrackerCard"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Icons/BottomRow/TrackerCard/VBox"]
+custom_minimum_size = Vector2(135, 135)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("3")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Icons/BottomRow/TrackerCard/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+horizontal_alignment = 1
+text = "Suivi"
+
+[node name="AchievementsCard" type="PanelContainer" parent="Icons/BottomRow"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("NoCardStyle")
+
+[node name="VBox" type="VBoxContainer" parent="Icons/BottomRow/AchievementsCard"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Icons/BottomRow/AchievementsCard/VBox"]
+custom_minimum_size = Vector2(135, 135)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("4")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Icons/BottomRow/AchievementsCard/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+horizontal_alignment = 1
+text = "Succès"
+
+[connection signal="gui_input" from="Icons/TopRow/HerbariumCard" to="." method="_on_herbarium_card_gui_input"]
+[connection signal="gui_input" from="Icons/BottomRow/TrackerCard" to="." method="_on_tracker_card_gui_input"]
+[connection signal="gui_input" from="Icons/BottomRow/AchievementsCard" to="." method="_on_achievements_card_gui_input"]

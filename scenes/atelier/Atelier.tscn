@@ -1,8 +1,6 @@
 [gd_scene format=3 uid="uid://c4cp12lnxv8sa"]
 
 [ext_resource type="Script" uid="uid://c5u0yvk27oxqa" path="res://scenes/atelier/atelier.gd" id="1"]
-[ext_resource type="PackedScene" path="res://scenes/atelier/QuestPopup.tscn" id="2"]
-[ext_resource type="PackedScene" uid="uid://bflnxvw484fkx" path="res://scenes/atelier/CompositionPopup.tscn" id="3"]
 [ext_resource type="Texture2D" uid="uid://cxtogyg50hwbi" path="res://assets/sprites/Bouquet.png" id="5"]
 [ext_resource type="Texture2D" uid="uid://bg4u7jwrnirou" path="res://assets/sprites/Panier.png" id="6"]
 
@@ -71,7 +69,7 @@ alignment = 1
 
 [node name="BouquetCard" type="PanelContainer" parent="Cards" unique_id=929080016]
 layout_mode = 2
-size_flags_vertical = 3
+size_flags_vertical = 4
 theme_override_styles/panel = SubResource("NoCardStyle")
 
 [node name="VBox" type="VBoxContainer" parent="Cards/BouquetCard" unique_id=94377902]
@@ -90,7 +88,7 @@ stretch_mode = 5
 
 [node name="PanierCard" type="PanelContainer" parent="Cards" unique_id=2055689203]
 layout_mode = 2
-size_flags_vertical = 3
+size_flags_vertical = 4
 theme_override_styles/panel = SubResource("NoCardStyle")
 
 [node name="VBox" type="VBoxContainer" parent="Cards/PanierCard" unique_id=1139698308]
@@ -127,18 +125,6 @@ theme_override_styles/pressed = SubResource("QuestTabStyle")
 theme_override_styles/hover = SubResource("QuestTabStyle")
 theme_override_styles/focus = SubResource("QuestTabStyle")
 text = "Quêtes"
-
-[node name="QuestPopup" parent="." unique_id=2098889037 instance=ExtResource("2")]
-visible = false
-layout_mode = 1
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="CompositionPopup" parent="." unique_id=1797388108 instance=ExtResource("3")]
-visible = false
-layout_mode = 1
-grow_horizontal = 2
-grow_vertical = 2
 
 [connection signal="gui_input" from="Cards/BouquetCard" to="." method="_on_bouquet_card_gui_input"]
 [connection signal="gui_input" from="Cards/PanierCard" to="." method="_on_panier_card_gui_input"]

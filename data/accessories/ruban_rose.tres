@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AccessoryDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/accessory_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ruban_rose"
+display_name = "Ruban rose"
+cost_gold = 35
+bonus_multiplier = 1.12
+tag = "ruban_rose"
+category_id = "sport"
+swatch_color = Color(0.93, 0.62, 0.72, 1)

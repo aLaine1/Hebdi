@@ -27,7 +27,7 @@ extends Node
 const TUTORIAL_QUESTS: Array[Dictionary] = [
 	{"category_id": "activity", "min_distinct_varieties": 1, "required_accessory_tag": "", "min_value_gold": 0.0, "reward_gold": 30,
 		"flavor": "Un habitué passe en coup de vent : un panier de légumes fera très bien l'affaire, peu importe la variété."},
-	{"category_id": "sport", "min_distinct_varieties": 1, "required_accessory_tag": "ruban", "min_value_gold": 0.0, "reward_gold": 50,
+	{"category_id": "sport", "min_distinct_varieties": 1, "required_accessory_tag": "ruban_rouge", "min_value_gold": 0.0, "reward_gold": 50,
 		"flavor": "Une cliente cherche un bouquet à offrir, noué d'un ruban rouge — rien de plus élégant pour une occasion spéciale."},
 	{"category_id": "activity", "min_distinct_varieties": 3, "required_accessory_tag": "", "min_value_gold": 0.0, "reward_gold": 70,
 		"flavor": "Ce client-ci aime la diversité : il veut un panier composé d'au moins 3 légumes différents."},
@@ -85,10 +85,13 @@ func generate_quest() -> Dictionary:
 ## _RANDOM_CATEGORY_IDS), nombre de variétés distinctes exigées (borné par le
 ## nombre de variétés réellement disponibles dans la catégorie, jamais un
 ## objectif impossible à atteindre) et, une chance sur deux, un tag d'accessoire
-## requis parmi les accessoires authored (voir ContentDB.get_accessories) — pas
-## forcément déjà possédé, pour donner une raison d'aller l'acheter (design v3
-## §6). Pas de critère de valeur minimale au-delà du tutoriel (réservé à la
-## quête scriptée #3) : le hasard porte uniquement sur diversité/accessoire.
+## requis parmi les accessoires achetables (voir
+## ContentDB.get_purchasable_accessories — l'accessoire par défaut de chaque
+## catégorie est exclu du tirage, sans quoi la contrainte serait triviale
+## puisque déjà possédé) — pas forcément déjà acheté, pour donner une raison
+## d'aller l'acheter (design v3 §6). Pas de critère de valeur minimale
+## au-delà du tutoriel (réservé à la quête scriptée #3) : le hasard porte
+## uniquement sur diversité/accessoire.
 func _generate_random_quest() -> Dictionary:
 	var category_id: String = _RANDOM_CATEGORY_IDS[randi() % _RANDOM_CATEGORY_IDS.size()]
 	var variety_count: int = ContentDB.variety_database.get_by_category(category_id).size()
@@ -96,7 +99,7 @@ func _generate_random_quest() -> Dictionary:
 	var min_distinct_varieties: int = randi_range(1, max_distinct)
 
 	var required_accessory_tag := ""
-	var accessories := ContentDB.get_accessories()
+	var accessories := ContentDB.get_purchasable_accessories()
 	if not accessories.is_empty() and randi() % 2 == 0:
 		var accessory: AccessoryDef = accessories[randi() % accessories.size()]
 		required_accessory_tag = accessory.tag
@@ -146,6 +149,8 @@ func matches(quest: Dictionary, variety_ids: Array, accessory_id: String = "") -
 ## Remet la composition au client si elle matche la quête active : retire tout
 ## de l'InventoryService (tout ou rien), crédite la récompense FIXE de la
 ## quête (pas le prix marché — c'est une remise à un client, pas une vente),
+## décompte une utilisation de l'accessoire porté (design v4 §7 : une remise
+## à un client consomme comme une vente au marché, pas de traitement spécial),
 ## archive la quête dans "completed" (historique complet, jamais purgé — sert
 ## à AchievementService.QUESTS_COMPLETED), avance tutorial_index tant que le
 ## tutoriel n'est pas terminé, puis en génère aussitôt une nouvelle.
@@ -159,6 +164,7 @@ func complete_quest(variety_ids: Array, accessory_id: String = "") -> bool:
 		return false
 
 	SaveManager.add_gold(int(quest["reward_gold"]))
+	AccessoryService.consume_use(accessory_id)
 	SaveManager.data["quests"]["completed"].append(quest)
 	var tutorial_index: int = int(SaveManager.data["quests"]["tutorial_index"])
 	if tutorial_index < TUTORIAL_QUESTS.size():

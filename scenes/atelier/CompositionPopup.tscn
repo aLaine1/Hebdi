@@ -1,6 +1,8 @@
 [gd_scene format=3 uid="uid://bflnxvw484fkx"]
 
 [ext_resource type="Script" uid="uid://dsrk3ffmb02n1" path="res://scenes/atelier/composition_popup.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/GoldCoin.png" id="2"]
+[ext_resource type="Script" path="res://scenes/atelier/accessory_placeholder.gd" id="3"]
 
 [node name="CompositionPopup" type="Control" unique_id=1498066185]
 layout_mode = 3
@@ -20,10 +22,10 @@ color = Color(0, 0, 0, 0.4)
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 24.0
-offset_top = 80.0
-offset_right = -24.0
-offset_bottom = -80.0
+offset_left = 16.0
+offset_top = 32.0
+offset_right = -16.0
+offset_bottom = -32.0
 
 [node name="VBox" type="VBoxContainer" parent="Card" unique_id=1059075188]
 layout_mode = 2
@@ -34,12 +36,17 @@ layout_mode = 2
 [node name="Title" type="Label" parent="Card/VBox/Header" unique_id=201336787]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.451, 0.741, 0.471, 1)
+theme_override_font_sizes/font_size = 23
 text = "Bouquet"
 
 [node name="CloseButton" type="Button" parent="Card/VBox/Header" unique_id=2067323520]
 layout_mode = 2
+theme_type_variation = &"CloseButton"
 text = "✕"
+
+[node name="HeaderSeparator" type="HSeparator" parent="Card/VBox"]
+layout_mode = 2
 
 [node name="Scroll" type="ScrollContainer" parent="Card/VBox" unique_id=981648048]
 layout_mode = 2
@@ -62,34 +69,85 @@ theme_override_constants/h_separation = 10
 theme_override_constants/v_separation = 10
 columns = 3
 
-[node name="PriceLabel" type="Label" parent="Card/VBox" unique_id=1864094933]
+[node name="PriceLabel" type="RichTextLabel" parent="Card/VBox" unique_id=1864094933]
 layout_mode = 2
-text = "0/4 sélectionné(s) \\n Valeur estimée : 0 Pièces d'or"
+bbcode_enabled = true
+text = "[center]0/4 sélectionné(s)[/center]"
+fit_content = true
+scroll_active = false
+autowrap_mode = 2
+
+[node name="AccessoryCarousel" type="HBoxContainer" parent="Card/VBox" unique_id=1040758603]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="PrevButton" type="Button" parent="Card/VBox/AccessoryCarousel"]
+layout_mode = 2
+custom_minimum_size = Vector2(48, 48)
+theme_type_variation = &"CloseButton"
+theme_override_font_sizes/font_size = 28
+text = "‹"
+
+[node name="CarouselCenter" type="HBoxContainer" parent="Card/VBox/AccessoryCarousel"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 10
+
+[node name="PrevPreview" type="Control" parent="Card/VBox/AccessoryCarousel/CarouselCenter"]
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+size_flags_vertical = 4
+modulate = Color(1, 1, 1, 0.45)
+mouse_filter = 2
+script = ExtResource("3")
+
+[node name="CurrentAccessory" type="VBoxContainer" parent="Card/VBox/AccessoryCarousel/CarouselCenter"]
+layout_mode = 2
+alignment = 1
+
+[node name="AccessoryIcon" type="Control" parent="Card/VBox/AccessoryCarousel/CarouselCenter/CurrentAccessory"]
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+script = ExtResource("3")
+
+[node name="AccessoryLabel" type="Label" parent="Card/VBox/AccessoryCarousel/CarouselCenter/CurrentAccessory"]
+layout_mode = 2
 horizontal_alignment = 1
 autowrap_mode = 2
 
-[node name="AccessorySection" type="VBoxContainer" parent="Card/VBox" unique_id=1040758603]
-visible = false
+[node name="NextPreview" type="Control" parent="Card/VBox/AccessoryCarousel/CarouselCenter"]
+custom_minimum_size = Vector2(34, 34)
 layout_mode = 2
+size_flags_vertical = 4
+modulate = Color(1, 1, 1, 0.45)
+mouse_filter = 2
+script = ExtResource("3")
 
-[node name="AccessoryList" type="VBoxContainer" parent="Card/VBox/AccessorySection" unique_id=2117815707]
+[node name="NextButton" type="Button" parent="Card/VBox/AccessoryCarousel"]
 layout_mode = 2
+custom_minimum_size = Vector2(48, 48)
+theme_type_variation = &"CloseButton"
+theme_override_font_sizes/font_size = 28
+text = "›"
 
 [node name="Actions" type="HBoxContainer" parent="Card/VBox" unique_id=1538063714]
 layout_mode = 2
-
-[node name="AccessoryButton" type="Button" parent="Card/VBox/Actions" unique_id=1042229367]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Ajouter un accessoire"
+alignment = 1
 
 [node name="SellButton" type="Button" parent="Card/VBox/Actions" unique_id=514583399]
 layout_mode = 2
-size_flags_horizontal = 3
+theme_type_variation = &"OutlineButton"
+theme_override_constants/icon_max_width = 18
 disabled = true
-text = "Vendre"
+text = "0"
+icon = ExtResource("2")
 
 [connection signal="gui_input" from="Dim" to="." method="_on_dim_gui_input"]
 [connection signal="pressed" from="Card/VBox/Header/CloseButton" to="." method="_on_close_button_pressed"]
-[connection signal="pressed" from="Card/VBox/Actions/AccessoryButton" to="." method="_on_accessory_button_pressed"]
+[connection signal="pressed" from="Card/VBox/AccessoryCarousel/PrevButton" to="." method="_on_prev_button_pressed"]
+[connection signal="gui_input" from="Card/VBox/AccessoryCarousel/CarouselCenter" to="." method="_on_carousel_gui_input"]
+[connection signal="pressed" from="Card/VBox/AccessoryCarousel/NextButton" to="." method="_on_next_button_pressed"]
 [connection signal="pressed" from="Card/VBox/Actions/SellButton" to="." method="_on_sell_button_pressed"]

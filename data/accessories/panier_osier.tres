@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AccessoryDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/accessory_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "panier_osier"
+display_name = "Panier en osier"
+cost_gold = 100
+bonus_multiplier = 1.28
+tag = "panier_osier"
+category_id = "activity"
+swatch_color = Color(0.75, 0.60, 0.38, 1)

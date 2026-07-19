@@ -1,7 +1,7 @@
 extends Node
 
 ## Boutique de graines de rareté supérieure (design v3 §5) : acheter une
-## graine d'un PALIER de rareté (peu commune/rare/épique) — pas une variété
+## graine d'un PALIER de rareté (peu commune/rare/légendaire) — pas une variété
 ## précise — remplace, au prochain cycle de la catégorie visée, le tirage
 ## commun par un tirage uniforme au sein de ce palier. Le pool commun
 ## (variétés "commune") reste le seul tirage gratuit et automatique,
@@ -14,7 +14,7 @@ extends Node
 const _COST_BY_RARITY := {
 	PlantVarietyDef.Rarity.UNCOMMON: 50,
 	PlantVarietyDef.Rarity.RARE: 120,
-	PlantVarietyDef.Rarity.EPIC: 250,
+	PlantVarietyDef.Rarity.LEGENDARY: 250,
 }
 
 func is_locked(category_id: String) -> bool:

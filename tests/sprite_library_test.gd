@@ -48,7 +48,7 @@ func test_rarity_from_string_parses_known_values() -> void:
 	eq(PlantVarietyDef.rarity_from_string("commune"), PlantVarietyDef.Rarity.COMMON, "commune")
 	eq(PlantVarietyDef.rarity_from_string("peu_commune"), PlantVarietyDef.Rarity.UNCOMMON, "peu_commune")
 	eq(PlantVarietyDef.rarity_from_string("rare"), PlantVarietyDef.Rarity.RARE, "rare")
-	eq(PlantVarietyDef.rarity_from_string("epique"), PlantVarietyDef.Rarity.EPIC, "epique")
+	eq(PlantVarietyDef.rarity_from_string("legendaire"), PlantVarietyDef.Rarity.LEGENDARY, "legendaire")
 
 func test_content_db_variety_defaults_to_common_rarity() -> void:
 	var v := ContentDB.get_variety("flower_001")

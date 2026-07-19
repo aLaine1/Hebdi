@@ -39,6 +39,19 @@ const HEAT_RED := Color(0.898, 0.451, 0.451)
 const HEAT_ORANGE := Color(0.980, 0.718, 0.302)
 const HEAT_GREEN := Color(0.506, 0.780, 0.518)
 
+# Ombres de texte par palier de rareté (Marché - onglet Graines) : un repère
+# visuel supplémentaire, indépendant du mot "peu commune/rare/légendaire" —
+# voir shop_popup.gd::SEED_RARITY_SHADOW pour l'association palier -> couleur.
+# Légendaire réutilise GOLD (même jaune orangé que la dorure/bonus ailleurs
+# dans l'appli) plutôt qu'une 3e constante redondante.
+const RARITY_SHADOW_UNCOMMON := Color(0.243, 0.745, 0.898)  # bleu cyan
+const RARITY_SHADOW_RARE := Color(0.583, 0.353, 0.831)      # violet
+
+# Icône de monnaie (Marché/Atelier/Journal) : tag BBCode prêt à insérer dans
+# un RichTextLabel (bbcode_enabled=true) pour remplacer le mot "Pièces d'or"
+# par le sprite partout où il apparaissait — voir assets/sprites/GoldCoin.png.
+const GOLD_ICON_BBCODE := "[img=18x18]res://assets/sprites/GoldCoin.png[/img]"
+
 ## Teinte d'accent d'une catégorie (repli : vert marque).
 static func category_accent(category_id: String) -> Color:
 	match category_id:
@@ -46,3 +59,21 @@ static func category_accent(category_id: String) -> Color:
 		"activity": return ACTIVITY
 		"lesson": return LESSON
 		_: return PRIMARY
+
+## Largeur minimale figée pour un bouton-prix (icône + texte), mesurée sur
+## "9999" (valeur maximale plausible) plutôt que sur le texte réel du bouton —
+## pour qu'un "30 🪙" et un "9999 🪙" côte à côte dans une même liste (voir
+## ShopPopup) ou face à un autre bouton (SellButton dans CompositionPopup)
+## aient exactement la même largeur, quelle que soit la valeur affichée.
+## `reference_node` sert juste de parent temporaire pour laisser Godot calculer
+## la taille réelle selon le thème (police, marges, icône) — détruit aussitôt.
+static func price_button_min_width(reference_node: Node, icon: Texture2D, icon_max_width: int) -> float:
+	var probe := Button.new()
+	probe.theme_type_variation = &"OutlineButton"
+	probe.text = "9999"
+	probe.icon = icon
+	probe.add_theme_constant_override("icon_max_width", icon_max_width)
+	reference_node.add_child(probe)
+	var width := probe.get_combined_minimum_size().x
+	probe.queue_free()
+	return width

@@ -61,13 +61,19 @@ func _build_card(id: String, display_name: String, locked_hint: String) -> Panel
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(texts)
 
-	var name_label := Label.new()
+	var name_label := RichTextLabel.new()
+	name_label.bbcode_enabled = true
+	name_label.fit_content = true
+	name_label.scroll_active = false
 	name_label.text = display_name
 	name_label.modulate = Color.WHITE if unlocked else Palette.TEXT_MUTED
 	texts.add_child(name_label)
 
-	var detail_label := Label.new()
-	detail_label.add_theme_font_size_override("font_size", 13)
+	var detail_label := RichTextLabel.new()
+	detail_label.bbcode_enabled = true
+	detail_label.fit_content = true
+	detail_label.scroll_active = false
+	detail_label.add_theme_font_size_override("normal_font_size", 13)
 	detail_label.modulate = Palette.TEXT_MUTED
 	detail_label.text = ("Débloqué le %s" % unlocked_date) if unlocked else locked_hint
 	texts.add_child(detail_label)
@@ -81,7 +87,7 @@ func _threshold_hint(achievement: AchievementDef) -> String:
 		AchievementDef.Trigger.SENIORITY_DAYS:
 			return "%d jours d'ancienneté" % achievement.threshold
 		AchievementDef.Trigger.GOLD_MILESTONE:
-			return "%d Pièces d'or gagnées au total" % achievement.threshold
+			return "%d %s gagnées au total" % [achievement.threshold, Palette.GOLD_ICON_BBCODE]
 		AchievementDef.Trigger.SPECIFIC_SALE:
 			return "Vendre un bouquet de %d variétés" % achievement.threshold
 		AchievementDef.Trigger.HERBARIUM_COMPLETION:

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AccessoryDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/accessory_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "cagette_bois"
+display_name = "Cagette en bois"
+cost_gold = 70
+bonus_multiplier = 1.20
+tag = "cagette_bois"
+category_id = "activity"
+swatch_color = Color(0.60, 0.42, 0.25, 1)

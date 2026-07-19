@@ -1,67 +1,32 @@
-extends VBoxContainer
+extends Control
 
-## Onglet Journal : 3 sous-onglets (Herbier, Suivi, Succès) façon TabBar —
-## même pattern que Marché/Atelier (voir market.gd) : boutons construits
-## dynamiquement, stylés avec les styleboxes/couleurs "tab_selected"/
-## "tab_unselected" du thème global. Regroupe les écrans Herbier et Suivi
-## existants (inchangés) avec la nouvelle vitrine Succès.
+## Onglet Journal : point d'entrée façon Atelier/Marché — un Kicker/Prompt en
+## haut (voir Header), puis 3 icônes (Herbier, Suivi, Succès) disposées en
+## triforce ; taper une icône demande l'ouverture de JournalPopup sur la vue
+## correspondante (voir journal_popup.gd), qui vit au niveau de Main — même
+## raison que composition_requested/shop_requested (voir main.gd) : un popup
+## doit assombrir toute la barre de nav, ce qui est impossible tant qu'il
+## reste un enfant de cet onglet. Regroupe les écrans Herbier et Suivi
+## existants (inchangés) avec la vitrine Succès.
+signal journal_view_requested(view_id: String)
 
-const TABS := {
-	"herbarium": preload("res://scenes/herbarium/Herbarium.tscn"),
-	"tracker": preload("res://scenes/tracker/Tracker.tscn"),
-	"achievements": preload("res://scenes/journal/AchievementsView.tscn"),
-}
-const TAB_LABELS := {
-	"herbarium": "Herbier",
-	"tracker": "Suivi",
-	"achievements": "Succès",
-}
-
-@onready var sub_tab_bar: HBoxContainer = $SubTabBar
-@onready var view_container: Control = $ViewContainer
-
-var _current_view: Node
-var _current_tab_id: String = ""
-var _tab_buttons: Dictionary = {}
-var _tab_selected_style: StyleBox
-var _tab_unselected_style: StyleBox
-var _tab_selected_color: Color
-var _tab_unselected_color: Color
+@onready var heading_label: Label = $Header/Heading
 
 func _ready() -> void:
-	_tab_selected_style = get_theme_stylebox(&"tab_selected", &"TabBar")
-	_tab_unselected_style = get_theme_stylebox(&"tab_unselected", &"TabBar")
-	_tab_selected_color = get_theme_color(&"font_selected_color", &"TabBar")
-	_tab_unselected_color = get_theme_color(&"font_unselected_color", &"TabBar")
+	# Même couleur d'accent que le Kicker de l'Atelier / du Marché
+	# (Palette.PRIMARY) — cf. atelier.gd/market.gd pour le même choix.
+	heading_label.add_theme_color_override("font_color", Palette.PRIMARY)
 
-	for tab_id in TAB_LABELS:
-		var button := Button.new()
-		button.text = TAB_LABELS[tab_id]
-		button.size_flags_horizontal = SIZE_EXPAND_FILL
-		button.focus_mode = Control.FOCUS_NONE
-		button.pressed.connect(_show_tab.bind(tab_id))
-		sub_tab_bar.add_child(button)
-		_tab_buttons[tab_id] = button
+func _on_herbarium_card_gui_input(event: InputEvent) -> void:
+	_on_icon_tapped(event, "herbarium")
 
-	_show_tab("herbarium")
+func _on_tracker_card_gui_input(event: InputEvent) -> void:
+	_on_icon_tapped(event, "tracker")
 
-func _show_tab(tab_id: String) -> void:
-	_current_tab_id = tab_id
-	_update_tab_styles()
-	if _current_view:
-		_current_view.queue_free()
-	_current_view = TABS[tab_id].instantiate()
-	view_container.add_child(_current_view)
+func _on_achievements_card_gui_input(event: InputEvent) -> void:
+	_on_icon_tapped(event, "achievements")
 
-func _update_tab_styles() -> void:
-	for tab_id in _tab_buttons:
-		var button: Button = _tab_buttons[tab_id]
-		var active: bool = tab_id == _current_tab_id
-		var style: StyleBox = _tab_selected_style if active else _tab_unselected_style
-		var color: Color = _tab_selected_color if active else _tab_unselected_color
-		button.add_theme_stylebox_override("normal", style)
-		button.add_theme_stylebox_override("hover", style)
-		button.add_theme_stylebox_override("pressed", style)
-		button.add_theme_color_override("font_color", color)
-		button.add_theme_color_override("font_hover_color", color)
-		button.add_theme_color_override("font_pressed_color", color)
+func _on_icon_tapped(event: InputEvent, view_id: String) -> void:
+	var tapped: bool = (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed)
+	if tapped:
+		journal_view_requested.emit(view_id)

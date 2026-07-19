@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scenes/market/market.gd" id="1"]
-[ext_resource type="Script" path="res://scenes/market/shop_icon.gd" id="2"]
-[ext_resource type="PackedScene" path="res://scenes/market/ShopPopup.tscn" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/Graines.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/Accessoires.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/Décorations.png" id="4"]
 
 [sub_resource type="StyleBoxEmpty" id="NoCardStyle"]
 content_margin_left = 8.0
@@ -41,12 +42,14 @@ text = "Que veux-tu acheter ?"
 horizontal_alignment = 1
 autowrap_mode = 2
 
-[node name="GoldCounter" type="Label" parent="Header"]
+[node name="GoldCounter" type="RichTextLabel" parent="Header"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.44, 0.4, 0.34, 1)
-theme_override_font_sizes/font_size = 15
-text = "0 Pièces d'or"
-horizontal_alignment = 1
+theme_override_colors/default_color = Color(0.44, 0.4, 0.34, 1)
+theme_override_font_sizes/normal_font_size = 15
+bbcode_enabled = true
+text = "[center]0 [img=18x18]res://assets/sprites/GoldCoin.png[/img][/center]"
+fit_content = true
+scroll_active = false
 
 [node name="Icons" type="VBoxContainer" parent="."]
 layout_mode = 1
@@ -72,13 +75,14 @@ layout_mode = 2
 mouse_filter = 2
 alignment = 1
 
-[node name="Icon" type="Control" parent="Icons/TopRow/SeedsCard/VBox"]
-custom_minimum_size = Vector2(90, 90)
+[node name="Icon" type="TextureRect" parent="Icons/TopRow/SeedsCard/VBox"]
+custom_minimum_size = Vector2(135, 135)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
-script = ExtResource("2")
-kind = 0
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Title" type="Label" parent="Icons/TopRow/SeedsCard/VBox"]
 layout_mode = 2
@@ -101,13 +105,14 @@ layout_mode = 2
 mouse_filter = 2
 alignment = 1
 
-[node name="Icon" type="Control" parent="Icons/BottomRow/AccessoriesCard/VBox"]
-custom_minimum_size = Vector2(90, 90)
+[node name="Icon" type="TextureRect" parent="Icons/BottomRow/AccessoriesCard/VBox"]
+custom_minimum_size = Vector2(135, 135)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
-script = ExtResource("2")
-kind = 1
+texture = ExtResource("3")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Title" type="Label" parent="Icons/BottomRow/AccessoriesCard/VBox"]
 layout_mode = 2
@@ -124,25 +129,20 @@ layout_mode = 2
 mouse_filter = 2
 alignment = 1
 
-[node name="Icon" type="Control" parent="Icons/BottomRow/DecorationsCard/VBox"]
-custom_minimum_size = Vector2(90, 90)
+[node name="Icon" type="TextureRect" parent="Icons/BottomRow/DecorationsCard/VBox"]
+custom_minimum_size = Vector2(135, 135)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
-script = ExtResource("2")
-kind = 2
+texture = ExtResource("4")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Title" type="Label" parent="Icons/BottomRow/DecorationsCard/VBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
 horizontal_alignment = 1
 text = "Décorations"
-
-[node name="ShopPopup" parent="." instance=ExtResource("3")]
-visible = false
-layout_mode = 1
-grow_horizontal = 2
-grow_vertical = 2
 
 [connection signal="gui_input" from="Icons/TopRow/SeedsCard" to="." method="_on_seeds_card_gui_input"]
 [connection signal="gui_input" from="Icons/BottomRow/AccessoriesCard" to="." method="_on_accessories_card_gui_input"]

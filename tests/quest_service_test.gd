@@ -36,11 +36,11 @@ func test_first_tutorial_quest_is_a_free_panier() -> void:
 	eq(quest["required_accessory_tag"], "", "quête 1 : sans contrainte d'accessoire")
 	eq(quest["min_value_gold"], 0.0, "quête 1 : sans contrainte de valeur")
 
-func test_second_tutorial_quest_requires_ruban() -> void:
+func test_second_tutorial_quest_requires_ruban_rouge() -> void:
 	_fresh()
 	var quest: Dictionary = QuestService.TUTORIAL_QUESTS[1]
 	eq(quest["category_id"], "sport", "quête 2 : un bouquet (fleurs)")
-	eq(quest["required_accessory_tag"], "ruban", "quête 2 : ruban rouge exigé")
+	eq(quest["required_accessory_tag"], "ruban_rouge", "quête 2 : ruban rouge exigé")
 
 func test_third_tutorial_quest_requires_three_distinct_varieties() -> void:
 	_fresh()
@@ -95,22 +95,22 @@ func test_matches_rejects_insufficient_diversity() -> void:
 
 func test_matches_requires_owned_accessory_of_right_tag() -> void:
 	_fresh()
-	var quest := {"id": "q1", "category_id": "sport", "min_distinct_varieties": 1, "required_accessory_tag": "ruban", "min_value_gold": 0.0, "reward_gold": 20}
+	var quest := {"id": "q1", "category_id": "sport", "min_distinct_varieties": 1, "required_accessory_tag": "ruban_rouge", "min_value_gold": 0.0, "reward_gold": 20}
 	is_true(not QuestService.matches(quest, ["flower_001", "flower_002"], ""), "pas d'accessoire fourni -> refusée")
-	is_true(not QuestService.matches(quest, ["flower_001", "flower_002"], "ruban"), "ruban pas encore possédé -> refusée")
+	is_true(not QuestService.matches(quest, ["flower_001", "flower_002"], "ruban_rouge"), "ruban rouge pas encore possédé -> refusée")
 
 	SaveManager.data["gold_currency"] = 999
-	AccessoryService.buy_accessory("emballage")
-	is_true(not QuestService.matches(quest, ["flower_001", "flower_002"], "emballage"), "accessoire possédé mais mauvais tag -> refusée")
+	AccessoryService.buy_accessory("cordon_jute")
+	is_true(not QuestService.matches(quest, ["flower_001", "flower_002"], "cordon_jute"), "accessoire possédé mais mauvais tag -> refusée")
 
-	AccessoryService.buy_accessory("ruban")
-	is_true(QuestService.matches(quest, ["flower_001", "flower_002"], "ruban"), "ruban possédé, bon tag -> acceptée")
+	AccessoryService.buy_accessory("ruban_rouge")
+	is_true(QuestService.matches(quest, ["flower_001", "flower_002"], "ruban_rouge"), "ruban rouge possédé, bon tag -> acceptée")
 
 func test_matches_requires_minimum_sale_value() -> void:
 	IsoWeek._set_fixed_now(2026, 1, 5)
 	SaveManager.reset()
 	var price := MarketService.get_current_price("flower_001")
-	var two_common_value: float = price * 2 * 1.05  # 2x même variété -> diversité 1 -> x1.05
+	var two_common_value: float = price * 2 * 0.8  # 2x même variété -> pénalité de répétition x0.8 (design v4 §6.1)
 	var quest := {"id": "q1", "category_id": "sport", "min_distinct_varieties": 1, "required_accessory_tag": "", "min_value_gold": two_common_value + 1.0, "reward_gold": 20}
 	is_true(not QuestService.matches(quest, ["flower_001", "flower_001"]), "valeur insuffisante -> refusée")
 
@@ -121,15 +121,15 @@ func test_matches_minimum_sale_value_accounts_for_accessory_bonus() -> void:
 	IsoWeek._set_fixed_now(2026, 1, 5)
 	SaveManager.reset()
 	SaveManager.data["gold_currency"] = 999
-	AccessoryService.buy_accessory("ruban")
+	AccessoryService.buy_accessory("ruban_rouge")
 	var price := MarketService.get_current_price("flower_001")
-	var without_bonus: float = price * 2 * 1.05
-	var with_bonus: float = without_bonus * 1.1  # bonus_multiplier du ruban
+	var without_bonus: float = price * 2 * 0.8  # pénalité de répétition x0.8 (design v4 §6.1)
+	var with_bonus: float = without_bonus * ContentDB.get_accessory("ruban_rouge").bonus_multiplier
 	var quest := {"id": "q1", "category_id": "sport", "min_distinct_varieties": 1, "required_accessory_tag": "", "min_value_gold": without_bonus + 1.0, "reward_gold": 20}
 	is_true(not QuestService.matches(quest, ["flower_001", "flower_001"], ""), "sans accessoire, valeur insuffisante -> refusée")
 
 	quest["min_value_gold"] = with_bonus - 1.0
-	is_true(QuestService.matches(quest, ["flower_001", "flower_001"], "ruban"), "bonus accessoire suffit à atteindre la valeur -> acceptée")
+	is_true(QuestService.matches(quest, ["flower_001", "flower_001"], "ruban_rouge"), "bonus accessoire suffit à atteindre la valeur -> acceptée")
 
 func test_complete_quest_success_credits_fixed_reward_and_advances_tutorial() -> void:
 	_fresh()
@@ -156,6 +156,18 @@ func test_complete_quest_after_tutorial_does_not_advance_index_further() -> void
 
 	is_true(QuestService.complete_quest(["flower_001", "flower_001"]), "quête complétée")
 	eq(int(SaveManager.data["quests"]["tutorial_index"]), QuestService.TUTORIAL_QUESTS.size(), "index de tutoriel plafonné une fois le tutoriel terminé")
+
+## design v4 §7 : une remise à un client consomme une utilisation d'accessoire
+## exactement comme une vente au marché, pas de traitement spécial.
+func test_complete_quest_consumes_accessory_use() -> void:
+	_fresh()
+	SaveManager.data["gold_currency"] = 999
+	AccessoryService.buy_accessory("ruban_rouge")
+	_set_active_quest({"id": "q1", "category_id": "sport", "min_distinct_varieties": 1, "required_accessory_tag": "ruban_rouge", "min_value_gold": 0.0, "reward_gold": 50})
+	InventoryService.add_item("flower_001", 2)
+
+	is_true(QuestService.complete_quest(["flower_001", "flower_001"], "ruban_rouge"), "quête complétée avec l'accessoire exigé")
+	eq(AccessoryService.remaining_uses("ruban_rouge"), AccessoryService.LOT_SIZE - 1, "une utilisation décomptée par la remise au client")
 
 func test_complete_quest_fails_when_criteria_not_met() -> void:
 	_fresh()

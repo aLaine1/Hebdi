@@ -18,13 +18,13 @@ func test_v1_save_migrates_to_latest_with_safe_defaults() -> void:
 	}
 	var migrated := SaveManager._migrate(raw)
 
-	eq(migrated["schema_version"], 7, "version relevée à la dernière (7)")
+	eq(migrated["schema_version"], 8, "version relevée à la dernière (8)")
 	eq(migrated["gold_currency"], 0, "monnaie neuve à 0")
 	eq(migrated["inventory"], {}, "inventaire neuf vide")
 	eq(migrated["seed_shop"], {}, "graines boutique neuves déverrouillées")
 	eq(migrated["market"], {"week_id": "", "prices": {}}, "marché neuf vide")
 	eq(migrated["quests"], {"active": {}, "completed": [], "tutorial_index": 4}, "quêtes neuves vides, tutoriel sauté (save déjà expérimentée)")
-	eq(migrated["owned_accessories"], [], "accessoires neufs vides")
+	eq(migrated["owned_accessories"], {}, "accessoires neufs vides")
 	eq(migrated["odd_jobs"], {"day": "", "job_id": "", "completed": false}, "petit boulot neuf vide")
 	eq(migrated["owned_decorations"], [], "décorations neuves vides")
 	eq(migrated["equipped_decorations"], {}, "aucune décoration équipée")
@@ -75,8 +75,8 @@ func test_v2_save_migrates_to_v3_without_resetting_v2_fields() -> void:
 	}
 	var migrated := SaveManager._migrate(raw)
 
-	eq(migrated["schema_version"], 7, "version relevée jusqu'à la dernière (7)")
-	eq(migrated["owned_accessories"], [], "accessoires neufs vides")
+	eq(migrated["schema_version"], 8, "version relevée jusqu'à la dernière (8)")
+	eq(migrated["owned_accessories"], {}, "accessoires neufs vides")
 	eq(migrated["odd_jobs"], {"day": "", "job_id": "", "completed": false}, "petit boulot neuf vide")
 	eq(migrated["owned_decorations"], [], "décorations neuves vides")
 	eq(migrated["equipped_decorations"], {}, "aucune décoration équipée")
@@ -89,7 +89,7 @@ func test_migration_is_idempotent_on_already_migrated_save() -> void:
 	var raw := SaveManager._default_data()
 	raw["gold_currency"] = 42
 	var migrated := SaveManager._migrate(raw)
-	eq(migrated["schema_version"], 7, "reste à 7")
+	eq(migrated["schema_version"], 8, "reste à 8")
 	eq(migrated["gold_currency"], 42, "ne réinitialise pas une save déjà à jour")
 
 func test_missing_top_level_key_falls_back_to_default() -> void:
@@ -97,6 +97,20 @@ func test_missing_top_level_key_falls_back_to_default() -> void:
 	raw.erase("herbarium")
 	var migrated := SaveManager._migrate(raw)
 	eq(migrated["herbarium"], [], "clé top-level manquante -> filet de sécurité, pas de crash")
+
+## V7 -> V8 (design v4 §1-2) : les accessoires déjà possédés sur une save
+## existante (ancien format Array[String], "possédé pour toujours") reçoivent
+## un lot neuf de 5 utilisations plutôt que d'être perdus — principe "jamais
+## punitif" appliqué à ce changement de forme.
+func test_v7_owned_accessories_migrate_to_fresh_lot_of_five() -> void:
+	var raw := SaveManager._default_data()
+	raw.erase("owned_accessories")
+	raw["schema_version"] = 7
+	raw["owned_accessories"] = ["ruban_rouge", "cagette_bois"]
+	var migrated := SaveManager._migrate(raw)
+
+	eq(migrated["schema_version"], 8, "version relevée à 8")
+	eq(migrated["owned_accessories"], {"ruban_rouge": 5, "cagette_bois": 5}, "chaque accessoire déjà possédé reçoit un lot neuf de 5 utilisations")
 
 func test_add_gold_credits_balance_and_lifetime_total() -> void:
 	SaveManager.reset()
@@ -161,7 +175,7 @@ func test_realistic_v1_save_migrates_fully_without_data_loss() -> void:
 	var raw := _realistic_v1_fixture()
 	var migrated := SaveManager._migrate(raw)
 
-	eq(migrated["schema_version"], 7, "migrée jusqu'à la dernière version")
+	eq(migrated["schema_version"], 8, "migrée jusqu'à la dernière version")
 
 	# Rien de V1 n'est perdu, quelle que soit la profondeur de la structure.
 	eq(migrated["categories"], raw["categories"], "progression des 3 catégories intacte")
@@ -183,7 +197,7 @@ func test_realistic_v1_save_migrates_fully_without_data_loss() -> void:
 	eq(migrated["gold_currency"], 0, "or neuf à 0")
 	eq(migrated["stats"]["total_gold_earned"], 0, "cumulé neuf à 0 (aucun or V1 préexistant)")
 	eq(migrated["inventory"], {}, "inventaire neuf vide")
-	eq(migrated["owned_accessories"], [], "accessoires neufs vides")
+	eq(migrated["owned_accessories"], {}, "accessoires neufs vides")
 	eq(migrated["owned_decorations"], [], "décorations neuves vides")
 	eq(migrated["quests"], {"active": {}, "completed": [], "tutorial_index": 4}, "quêtes neuves vides, tutoriel sauté (save déjà expérimentée)")
 	eq(migrated["odd_jobs"], {"day": "", "job_id": "", "completed": false}, "petit boulot neuf vide")

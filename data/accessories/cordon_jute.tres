@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AccessoryDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/accessory_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "cordon_jute"
+display_name = "Cordon de jute"
+cost_gold = 20
+bonus_multiplier = 1.10
+tag = "cordon_jute"
+category_id = "sport"
+swatch_color = Color(0.72, 0.58, 0.38, 1)

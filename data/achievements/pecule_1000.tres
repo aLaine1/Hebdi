@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1")
 id = "pecule_1000"
-display_name = "1000 Pièces d'or gagnées"
+display_name = "1000 [img=18x18]res://assets/sprites/GoldCoin.png[/img] gagnées"
 trigger = 2
 threshold = 1000

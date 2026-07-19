@@ -13,8 +13,42 @@ const KIND_TITLES := {
 }
 
 const SEED_RARITIES: Array[PlantVarietyDef.Rarity] = [
-	PlantVarietyDef.Rarity.UNCOMMON, PlantVarietyDef.Rarity.RARE, PlantVarietyDef.Rarity.EPIC,
+	PlantVarietyDef.Rarity.UNCOMMON, PlantVarietyDef.Rarity.RARE, PlantVarietyDef.Rarity.LEGENDARY,
 ]
+
+## L'onglet Graines groupe par TYPE de plante (Fleurs/Légumes, cf.
+## CategoryDef.plant_kind) plutôt que par catégorie d'habitude (Sport/
+## Activité) — le joueur choisit "quelle rareté de fleur", pas "pour quelle
+## habitude". Leçon (Arbres) n'a volontairement pas de graines en boutique
+## (design v3 §4 ne prévoit pas d'équivalent bouquet/panier pour les arbres,
+## cf. atelier.gd/COMPOSITION_TITLES). Accord grammatical au pluriel écrit à
+## la main par palier plutôt que déduit d'un genre générique (2 catégories
+## seulement, pas besoin d'un système d'accord générique).
+const SEED_ROW_LABELS := {
+	"sport": {
+		PlantVarietyDef.Rarity.UNCOMMON: "Fleurs peu communes",
+		PlantVarietyDef.Rarity.RARE: "Fleurs rares",
+		PlantVarietyDef.Rarity.LEGENDARY: "Fleurs légendaires",
+	},
+	"activity": {
+		PlantVarietyDef.Rarity.UNCOMMON: "Légumes peu communs",
+		PlantVarietyDef.Rarity.RARE: "Légumes rares",
+		PlantVarietyDef.Rarity.LEGENDARY: "Légumes légendaires",
+	},
+}
+const SEED_TYPE_LABELS := {
+	"sport": "Fleurs",
+	"activity": "Légumes",
+}
+## Ombre de texte par palier, pour repérer la rareté d'un coup d'œil en plus
+## du mot — voir Palette.RARITY_SHADOW_*. Légendaire reprend Palette.GOLD.
+const SEED_RARITY_SHADOW := {
+	PlantVarietyDef.Rarity.UNCOMMON: Palette.RARITY_SHADOW_UNCOMMON,
+	PlantVarietyDef.Rarity.RARE: Palette.RARITY_SHADOW_RARE,
+	PlantVarietyDef.Rarity.LEGENDARY: Palette.GOLD,
+}
+
+const GOLD_COIN_TEXTURE := preload("res://assets/sprites/GoldCoin.png")
 
 @onready var title_label: Label = $Card/VBox/Header/Title
 @onready var content: VBoxContainer = $Card/VBox/Scroll/Content
@@ -30,9 +64,11 @@ func open(kind: String) -> void:
 func close() -> void:
 	visible = false
 
+## Ferme au relâchement : voir le commentaire équivalent dans
+## composition_popup.gd (ce popup vit aussi au niveau de Main, par-dessus la
+## NavBar).
 func _on_dim_gui_input(event: InputEvent) -> void:
-	var tapped: bool = (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed)
-	if tapped:
+	if event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		close()
 
 func _on_close_button_pressed() -> void:
@@ -52,20 +88,22 @@ func _refresh() -> void:
 ## --- Graines ---
 
 func _build_seeds() -> void:
-	for category_id in ContentDB.categories.keys():
-		var category_def: CategoryDef = ContentDB.get_category(category_id)
-		_add_row_label(category_def.display_name)
-		var locked := SeedShopService.is_locked(category_id)
-		if locked:
-			_add_row_label("  Graine en attente de plantation")
+	var first_category := true
+	for category_id in SEED_ROW_LABELS.keys():
+		if not first_category:
+			content.add_child(HSeparator.new())
+		first_category = false
+		if SeedShopService.is_locked(category_id):
+			_add_row_label("%s — graine en attente de plantation" % SEED_TYPE_LABELS[category_id])
 			continue
 		for rarity in SEED_RARITIES:
 			if not SeedShopService.has_seeds_available(category_id, rarity):
 				continue
 			var cost := SeedShopService.cost_for(rarity)
 			var can_afford: bool = SaveManager.data["gold_currency"] >= cost
-			var row_text := "  %s — %d Pièces d'or" % [_rarity_label(rarity), cost]
-			var button := _add_action_row(row_text, not can_afford)
+			var label: String = SEED_ROW_LABELS[category_id][rarity]
+			var shadow_color: Color = SEED_RARITY_SHADOW.get(rarity, Color(0, 0, 0, 0))
+			var button := _add_action_row(label, not can_afford, cost, "", shadow_color)
 			button.pressed.connect(_on_buy_seed.bind(category_id, rarity))
 
 func _on_buy_seed(category_id: String, rarity: PlantVarietyDef.Rarity) -> void:
@@ -74,14 +112,33 @@ func _on_buy_seed(category_id: String, rarity: PlantVarietyDef.Rarity) -> void:
 
 ## --- Accessoires ---
 
+## Groupé par famille (rubans/fils de bouquet -> "sport", paniers/cagettes ->
+## "activity", voir AccessoryDef.category_id), même schéma de séparateur que
+## _build_seeds(). L'accessoire par défaut de chaque catégorie (cordon_blanc/
+## sac_papier, is_default) n'apparaît pas ici : il n'a jamais été "acheté" et
+## n'a rien à proposer (déjà possédé, gratuit, illimité) — seules les
+## alternatives achetables ont leur place au Marché.
+const ACCESSORY_GROUP_LABELS := {
+	"sport": "Rubans & fils",
+	"activity": "Paniers & cagettes",
+}
+
 func _build_accessories() -> void:
-	for accessory: AccessoryDef in ContentDB.get_accessories():
-		if AccessoryService.is_owned(accessory.id):
-			_add_row_label("%s — possédé" % accessory.display_name)
-			continue
-		var can_afford: bool = SaveManager.data["gold_currency"] >= accessory.cost_gold
-		var button := _add_action_row("%s — %d Pièces d'or" % [accessory.display_name, accessory.cost_gold], not can_afford)
-		button.pressed.connect(_on_buy_accessory.bind(accessory.id))
+	var first_category := true
+	for category_id in ACCESSORY_GROUP_LABELS.keys():
+		if not first_category:
+			content.add_child(HSeparator.new())
+		first_category = false
+		_add_row_label(ACCESSORY_GROUP_LABELS[category_id])
+		for accessory: AccessoryDef in ContentDB.get_accessories_for_category(category_id):
+			if accessory.is_default:
+				continue
+			if AccessoryService.is_owned(accessory.id):
+				_add_owned_row(accessory.display_name)
+				continue
+			var can_afford: bool = SaveManager.data["gold_currency"] >= accessory.cost_gold
+			var button := _add_action_row(accessory.display_name, not can_afford, accessory.cost_gold)
+			button.pressed.connect(_on_buy_accessory.bind(accessory.id))
 
 func _on_buy_accessory(accessory_id: String) -> void:
 	if AccessoryService.buy_accessory(accessory_id):
@@ -93,13 +150,14 @@ func _build_decorations() -> void:
 	for decoration: DecorationDef in ContentDB.get_decorations():
 		if DecorationService.is_owned(decoration.id):
 			var equipped := DecorationService.get_equipped(decoration.slot) == decoration.id
-			_add_row_label("%s — %s" % [decoration.display_name, "équipée" if equipped else "possédée"])
-			if not equipped:
-				var equip_button := _add_action_row("  Équiper", false, "Équiper")
+			if equipped:
+				_add_owned_row(decoration.display_name)
+			else:
+				var equip_button := _add_action_row(decoration.display_name, false, -1, "Équiper")
 				equip_button.pressed.connect(_on_equip_decoration.bind(decoration.id))
 			continue
 		var can_afford: bool = SaveManager.data["gold_currency"] >= decoration.cost_gold
-		var button := _add_action_row("%s — %d Pièces d'or" % [decoration.display_name, decoration.cost_gold], not can_afford)
+		var button := _add_action_row(decoration.display_name, not can_afford, decoration.cost_gold)
 		button.pressed.connect(_on_buy_decoration.bind(decoration.id))
 
 func _on_equip_decoration(decoration_id: String) -> void:
@@ -112,29 +170,64 @@ func _on_buy_decoration(decoration_id: String) -> void:
 
 ## --- Aides UI ---
 
-func _rarity_label(rarity: PlantVarietyDef.Rarity) -> String:
-	match rarity:
-		PlantVarietyDef.Rarity.UNCOMMON: return "Graine peu commune"
-		PlantVarietyDef.Rarity.RARE: return "Graine rare"
-		PlantVarietyDef.Rarity.EPIC: return "Graine épique"
-	return "Graine"
-
 func _add_row_label(text: String) -> void:
 	var label := Label.new()
 	label.text = text
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(label)
 
-func _add_action_row(text: String, disabled: bool, button_text: String = "Acheter") -> Button:
+var _price_button_width: float = -1.0
+
+## Bouton d'action d'une ligne : affiche directement le prix (icône + nombre,
+## voir Palette et GOLD_COIN_TEXTURE) plutôt qu'un texte générique "Acheter"
+## quand `cost` est fourni — plus dense, on n'a plus besoin de répéter le prix
+## dans le label à gauche. Tous les boutons-prix partagent la même largeur
+## figée (Palette.price_button_min_width, calculée une fois sur "9999" et mise
+## en cache) pour ne pas sauter d'une ligne à l'autre selon la valeur — voir
+## SellButton dans composition_popup.gd pour le même traitement. Pour une
+## action sans prix (ex. "Équiper"), passer cost = -1 et le texte voulu via
+## `action_label` — pas de largeur figée dans ce cas, rien à aligner.
+## `label_shadow_color` avec alpha > 0 ajoute une ombre de texte colorée sur
+## le label (repère de rareté pour les graines, voir SEED_RARITY_SHADOW) —
+## alpha 0 (défaut) = pas d'ombre.
+func _add_action_row(text: String, disabled: bool, cost: int = -1, action_label: String = "", label_shadow_color: Color = Color(0, 0, 0, 0)) -> Button:
 	var row := HBoxContainer.new()
 	content.add_child(row)
-	var label := Label.new()
+	var label := RichTextLabel.new()
+	label.bbcode_enabled = true
+	label.fit_content = true
+	label.scroll_active = false
 	label.text = text
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if label_shadow_color.a > 0.0:
+		label.add_theme_color_override("font_shadow_color", label_shadow_color)
+		label.add_theme_constant_override("shadow_offset_x", 1)
+		label.add_theme_constant_override("shadow_offset_y", 1)
 	row.add_child(label)
 	var button := Button.new()
-	button.text = button_text
+	button.theme_type_variation = &"OutlineButton"
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	button.disabled = disabled
+	if cost >= 0:
+		button.text = str(cost)
+		button.icon = GOLD_COIN_TEXTURE
+		button.add_theme_constant_override("icon_max_width", 18)
+		if _price_button_width < 0.0:
+			_price_button_width = Palette.price_button_min_width(self, GOLD_COIN_TEXTURE, 18)
+		button.custom_minimum_size.x = _price_button_width
+	else:
+		button.text = action_label
 	row.add_child(button)
 	return button
+
+## Ligne d'un article déjà possédé/équipé (donc plus rien à faire ici) : même
+## label et même mise en page que les autres lignes plutôt que de le muter en
+## "Nom — possédé", pour que l'œil reconnaisse tout de suite l'article dans la
+## liste — seul le bouton passe en contour gris désactivé, valeur remplacée
+## par "-" (pas de prix, pas d'icône) à la place du prix.
+func _add_owned_row(text: String) -> void:
+	var button := _add_action_row(text, true, -1, "-")
+	if _price_button_width < 0.0:
+		_price_button_width = Palette.price_button_min_width(self, GOLD_COIN_TEXTURE, 18)
+	button.custom_minimum_size.x = _price_button_width

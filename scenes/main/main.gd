@@ -8,6 +8,14 @@ extends Control
 ## au développement, voir SettingsOverlay ci-dessous et garden_root.gd côté
 ## Jardin) : quand l'onglet Jardin est affiché, on écoute son signal
 ## `settings_requested` pour ouvrir l'overlay plutôt que de basculer un onglet.
+##
+## CompositionPopup/QuestPopup (Atelier) et ShopPopup (Marché) suivent le même
+## principe : ce sont des enfants de Main (pas des onglets), pour qu'un popup
+## ouvert assombrisse TOUT l'écran y compris NavBar et empêche son usage —
+## impossible s'ils restaient des enfants de l'onglet, puisque NavBar est un
+## sibling de ViewContainer dessiné (et cliqué) par-dessus. Atelier/Marché se
+## contentent d'émettre une demande (composition_requested/quest_requested/
+## shop_requested), reçue ici pendant que l'onglet est affiché.
 
 const TABS := {
 	"garden": preload("res://scenes/garden/Garden.tscn"),
@@ -18,6 +26,10 @@ const TABS := {
 
 @onready var view_container: Control = $ViewContainer
 @onready var settings_overlay: Control = $SettingsOverlay
+@onready var composition_popup: Control = $CompositionPopup
+@onready var quest_popup: Control = $QuestPopup
+@onready var shop_popup: Control = $ShopPopup
+@onready var journal_popup: Control = $JournalPopup
 ## Nav en icônes seules (pas de texte, pour rester lisible à petite taille sur
 ## téléphone — voir nav_icon.gd) : l'onglet actif se marque en teintant l'icône,
 ## pas en changeant une couleur de police.
@@ -53,21 +65,47 @@ func _show_tab(tab_id: String) -> void:
 	view_container.add_child(_current_view)
 	if _current_view.has_signal("settings_requested"):
 		_current_view.settings_requested.connect(_on_settings_requested)
+	if _current_view.has_signal("composition_requested"):
+		_current_view.composition_requested.connect(_on_composition_requested)
+	if _current_view.has_signal("quest_requested"):
+		_current_view.quest_requested.connect(_on_quest_requested)
+	if _current_view.has_signal("shop_requested"):
+		_current_view.shop_requested.connect(_on_shop_requested)
+		shop_popup.visibility_changed.connect(_current_view.refresh_gold_label)
+	if _current_view.has_signal("journal_view_requested"):
+		_current_view.journal_view_requested.connect(_on_journal_view_requested)
 	_highlight_active_tab(tab_id)
 
-## Onglet actif = icône en couleur de marque ; les autres restent en gris doux.
+## Onglet actif = sprite vert ; les autres restent sur leur sprite gris (voir
+## nav_bar_icon.gd — les deux teintes sont des textures distinctes fournies
+## telles quelles, pas un tint appliqué en code).
 func _highlight_active_tab(tab_id: String) -> void:
 	for id in _nav_icons:
-		var icon: CanvasItem = _nav_icons[id]
-		icon.modulate = Palette.PRIMARY if id == tab_id else Palette.TEXT_MUTED
+		var icon: NavBarIcon = _nav_icons[id]
+		icon.set_active(id == tab_id)
 
 func _on_settings_requested() -> void:
 	settings_overlay.visible = true
 
+func _on_composition_requested(category_id: String, title: String) -> void:
+	composition_popup.open(category_id, title)
+
+func _on_quest_requested() -> void:
+	quest_popup.open()
+
+func _on_shop_requested(kind: String) -> void:
+	shop_popup.open(kind)
+
+func _on_journal_view_requested(view_id: String) -> void:
+	journal_popup.open(view_id)
+
 func _on_settings_close_button_pressed() -> void:
 	settings_overlay.visible = false
 
+## Ferme au relâchement : voir le commentaire équivalent dans
+## composition_popup.gd (SettingsOverlay affiche aussi par-dessus la NavBar —
+## fermer à l'appui laisserait le relâchement du même tap tomber sur un
+## bouton de nav fraîchement démasqué).
 func _on_settings_dim_gui_input(event: InputEvent) -> void:
-	var tapped: bool = (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed)
-	if tapped:
+	if event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		settings_overlay.visible = false

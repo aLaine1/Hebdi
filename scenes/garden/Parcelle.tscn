@@ -85,6 +85,7 @@ alignment = 1
 
 [node name="WaterButton" type="Button" parent="Center/Content" unique_id=717715593]
 layout_mode = 2
+theme_type_variation = &"OutlineButton"
 text = "Arroser"
 
 [connection signal="pressed" from="Center/Content/WaterButton" to="." method="_on_water_button_pressed"]

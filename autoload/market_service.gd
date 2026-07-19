@@ -13,7 +13,7 @@ const _BASE_PRICE_BY_RARITY := {
 	PlantVarietyDef.Rarity.COMMON: 10.0,
 	PlantVarietyDef.Rarity.UNCOMMON: 20.0,
 	PlantVarietyDef.Rarity.RARE: 40.0,
-	PlantVarietyDef.Rarity.EPIC: 80.0,
+	PlantVarietyDef.Rarity.LEGENDARY: 80.0,
 }
 
 ## Prix de base pour une variété, avant fluctuation hebdomadaire.

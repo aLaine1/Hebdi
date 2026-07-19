@@ -40,6 +40,58 @@ corner_radius_top_right = 18
 corner_radius_bottom_right = 18
 corner_radius_bottom_left = 18
 
+[sub_resource type="StyleBoxFlat" id="btn_outline_normal"]
+content_margin_left = 14.0
+content_margin_top = 9.0
+content_margin_right = 14.0
+content_margin_bottom = 9.0
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.451, 0.741, 0.471, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="btn_outline_pressed"]
+content_margin_left = 14.0
+content_margin_top = 9.0
+content_margin_right = 14.0
+content_margin_bottom = 9.0
+bg_color = Color(0.451, 0.741, 0.471, 0.16)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.361, 0.631, 0.38, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="btn_outline_disabled"]
+content_margin_left = 14.0
+content_margin_top = 9.0
+content_margin_right = 14.0
+content_margin_bottom = 9.0
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.851, 0.831, 0.796, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxLine" id="popup_separator"]
+color = Color(0.886, 0.851, 0.788, 1)
+thickness = 1
+
 [sub_resource type="StyleBoxFlat" id="input_box"]
 content_margin_left = 12.0
 content_margin_top = 8.0
@@ -126,6 +178,16 @@ Button/styles/focus = SubResource("empty")
 Button/styles/hover = SubResource("btn_normal")
 Button/styles/normal = SubResource("btn_normal")
 Button/styles/pressed = SubResource("btn_pressed")
+CloseButton/base_type = &"Button"
+CloseButton/colors/font_color = Color(0.451, 0.741, 0.471, 1)
+CloseButton/colors/font_hover_color = Color(0.361, 0.631, 0.38, 1)
+CloseButton/colors/font_pressed_color = Color(0.361, 0.631, 0.38, 1)
+CloseButton/font_sizes/font_size = 24
+CloseButton/styles/disabled = SubResource("empty")
+CloseButton/styles/focus = SubResource("empty")
+CloseButton/styles/hover = SubResource("empty")
+CloseButton/styles/normal = SubResource("empty")
+CloseButton/styles/pressed = SubResource("empty")
 CheckButton/colors/font_color = Color(0.278, 0.239, 0.2, 1)
 CheckButton/colors/font_hover_color = Color(0.278, 0.239, 0.2, 1)
 CheckButton/colors/font_pressed_color = Color(0.278, 0.239, 0.2, 1)
@@ -135,8 +197,20 @@ CheckButton/styles/normal = SubResource("empty")
 CheckButton/styles/pressed = SubResource("empty")
 Label/colors/font_color = Color(0.278, 0.239, 0.2, 1)
 LineEdit/colors/font_color = Color(0.278, 0.239, 0.2, 1)
+RichTextLabel/colors/default_color = Color(0.278, 0.239, 0.2, 1)
 LineEdit/styles/focus = SubResource("input_box")
 LineEdit/styles/normal = SubResource("input_box")
+HSeparator/styles/separator = SubResource("popup_separator")
+OutlineButton/base_type = &"Button"
+OutlineButton/colors/font_color = Color(0.451, 0.741, 0.471, 1)
+OutlineButton/colors/font_hover_color = Color(0.361, 0.631, 0.38, 1)
+OutlineButton/colors/font_pressed_color = Color(0.361, 0.631, 0.38, 1)
+OutlineButton/colors/font_disabled_color = Color(0.596, 0.545, 0.478, 1)
+OutlineButton/styles/disabled = SubResource("btn_outline_disabled")
+OutlineButton/styles/focus = SubResource("empty")
+OutlineButton/styles/hover = SubResource("btn_outline_normal")
+OutlineButton/styles/normal = SubResource("btn_outline_normal")
+OutlineButton/styles/pressed = SubResource("btn_outline_pressed")
 NavBar/base_type = &"PanelContainer"
 NavBar/styles/panel = SubResource("nav_bar")
 NavButton/base_type = &"Button"

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AccessoryDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/accessory_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "sac_tissu"
+display_name = "Sac en tissu"
+cost_gold = 25
+bonus_multiplier = 1.10
+tag = "sac_tissu"
+category_id = "activity"
+swatch_color = Color(0.55, 0.62, 0.72, 1)
