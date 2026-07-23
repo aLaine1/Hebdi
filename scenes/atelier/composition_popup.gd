@@ -368,4 +368,10 @@ func _on_sell_button_pressed() -> void:
 	else:
 		sold = BouquetService.sell_bouquet(ids, bonus, _selected_accessory_id)
 	if sold:
+		# Rafraîchit tout de suite (pas seulement au prochain changement
+		# d'onglet, voir main.gd::_show_tab) : une vente est le seul moyen de
+		# franchir les seuils d'or du tutoriel pendant les paliers 1-3, le
+		# joueur ne doit pas avoir à changer d'onglet pour voir le Marché se
+		# débloquer dans la barre de nav.
+		TutorialService.refresh()
 		close()

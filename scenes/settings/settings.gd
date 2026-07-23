@@ -5,6 +5,12 @@ extends Control
 ## récompenses (design v3) sans attendre un vrai jour/semaine/mois (arrosage
 ## sans limite, avance de cycle, monnaie/inventaire de test, fluctuation de
 ## marché et quête forcées, réinitialisation complète).
+##
+## Le toggle mode développeur est caché par défaut (voir
+## HabitService.dev_tools_unlocked) : invisible pour l'unique utilisatrice/
+## utilisateur de la version publiée, révélé via un geste caché sur le titre
+## "Réglages" (voir main.gd::_on_settings_title_gui_input ->
+## reveal_dev_mode_toggle ci-dessous).
 
 @onready var hour_spin: SpinBox = $ReminderTimePicker/HourSpin
 @onready var minute_spin: SpinBox = $ReminderTimePicker/MinuteSpin
@@ -16,24 +22,33 @@ extends Control
 @onready var add_inventory_button: Button = $DevTools/AddInventoryButton
 @onready var force_market_button: Button = $DevTools/ForceMarketButton
 @onready var force_quest_button: Button = $DevTools/ForceQuestButton
+@onready var skip_tutorial_button: Button = $DevTools/SkipTutorialButton
 @onready var reset_button: Button = $DevTools/ResetButton
 
 ## Les boutons dev n'apparaissent qu'en mode développeur.
 @onready var _dev_buttons: Array[Button] = [
 	advance_week_button, advance_month_button, advance_cycle_button,
 	add_gold_button, add_inventory_button, force_market_button, force_quest_button,
-	reset_button,
+	skip_tutorial_button, reset_button,
 ]
 
 func _ready() -> void:
 	hour_spin.set_value_no_signal(ReminderService.reminder_hour)
 	minute_spin.set_value_no_signal(ReminderService.reminder_minute)
+	dev_mode_toggle.visible = HabitService.dev_tools_unlocked
 	dev_mode_toggle.button_pressed = HabitService.dev_mode
 	_set_dev_buttons_visible(HabitService.dev_mode)
 
 func _set_dev_buttons_visible(shown: bool) -> void:
 	for button in _dev_buttons:
 		button.visible = shown
+
+## Appelé par main.gd une fois le geste caché reconnu (7 taps sur le titre
+## "Réglages") : ne fait qu'afficher le toggle, jamais activer dev_mode tout
+## seul — la développeuse/le développeur doit encore le cocher explicitement.
+func reveal_dev_mode_toggle() -> void:
+	HabitService.dev_tools_unlocked = true
+	dev_mode_toggle.visible = true
 
 func _on_hour_spin_value_changed(value: float) -> void:
 	ReminderService.set_reminder_time(int(value), int(minute_spin.value))
@@ -88,6 +103,13 @@ func _on_force_market_button_pressed() -> void:
 ## sans attendre une vraie complétion.
 func _on_force_quest_button_pressed() -> void:
 	QuestService.dev_force_new_quest()
+	get_tree().reload_current_scene()
+
+## Saute directement à la fin de l'onboarding progressif (voir
+## TutorialService) — tous les onglets/le marque-page de quête se
+## débloquent d'un coup, sans repasser par chaque palier.
+func _on_skip_tutorial_button_pressed() -> void:
+	TutorialService.dev_skip_tutorial()
 	get_tree().reload_current_scene()
 
 func _on_reset_button_pressed() -> void:

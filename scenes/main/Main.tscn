@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scenes/main/main.gd" id="1"]
 [ext_resource type="Script" path="res://scenes/main/nav_icon.gd" id="2"]
@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://scenes/atelier/QuestPopup.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://scenes/market/ShopPopup.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://scenes/journal/JournalPopup.tscn" id="7"]
+[ext_resource type="Texture2D" path="res://assets/sprites/nav_bar/ico_lock.png" id="9"]
 
 [sub_resource type="StyleBoxFlat" id="QuestTabStyle"]
 content_margin_left = 10.0
@@ -114,6 +115,24 @@ stretch_mode = 5
 script = ExtResource("8")
 kind = 1
 
+[node name="LockIcon" type="TextureRect" parent="NavBar/Buttons/AtelierButton"]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -34.0
+offset_top = -34.0
+offset_right = 34.0
+offset_bottom = 34.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("9")
+expand_mode = 1
+stretch_mode = 5
+
 [node name="MarketButton" type="Button" parent="NavBar/Buttons"]
 layout_mode = 2
 size_flags_horizontal = 3
@@ -136,6 +155,24 @@ expand_mode = 1
 stretch_mode = 5
 script = ExtResource("8")
 kind = 2
+
+[node name="LockIcon" type="TextureRect" parent="NavBar/Buttons/MarketButton"]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -34.0
+offset_top = -34.0
+offset_right = 34.0
+offset_bottom = 34.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("9")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="JournalButton" type="Button" parent="NavBar/Buttons"]
 layout_mode = 2
@@ -160,7 +197,26 @@ stretch_mode = 5
 script = ExtResource("8")
 kind = 3
 
+[node name="LockIcon" type="TextureRect" parent="NavBar/Buttons/JournalButton"]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -34.0
+offset_top = -34.0
+offset_right = 34.0
+offset_bottom = 34.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("9")
+expand_mode = 1
+stretch_mode = 5
+
 [node name="QuestTabButton" type="Button" parent="."]
+visible = false
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 1.0
@@ -261,6 +317,7 @@ layout_mode = 2
 [node name="Title" type="Label" parent="SettingsOverlay/Card/VBox/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 0
 text = "Réglages"
 theme_override_font_sizes/font_size = 20
 
@@ -284,4 +341,5 @@ layout_mode = 2
 [connection signal="pressed" from="QuestTabButton" to="." method="_on_quest_tab_button_pressed"]
 [connection signal="pressed" from="SettingsButton" to="." method="_on_settings_requested"]
 [connection signal="gui_input" from="SettingsOverlay/Dim" to="." method="_on_settings_dim_gui_input"]
+[connection signal="gui_input" from="SettingsOverlay/Card/VBox/Header/Title" to="." method="_on_settings_title_gui_input"]
 [connection signal="pressed" from="SettingsOverlay/Card/VBox/Header/CloseButton" to="." method="_on_settings_close_button_pressed"]

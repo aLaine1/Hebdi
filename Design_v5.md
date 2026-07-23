@@ -145,7 +145,7 @@ moment, à vie, jamais décrémenté.
 - Chaque case part **verrouillée** (silhouette générique, nom masqué « ??? »).
   Le **sprite** et le **nom** se révèlent séparément :
   - dès qu'une variété est **rencontrée** (stade > 0), le **sprite réel**
-    suit la progression en direct (mis à jour à chaque nouveau stade) ;
+	suit la progression en direct (mis à jour à chaque nouveau stade) ;
   - le **nom** reste masqué « ??? » (façon Pokédex) tant que la variété n'a
     pas atteint son **stade final**.
 - Une case complétée affiche le nom, le meilleur stade atteint, et un
@@ -222,10 +222,10 @@ Depuis design v3, la monnaie unique de badge a été remplacée par une
 
 ```
 Jardin (récolte) ──► Inventaire ──► Marché (vente à l'unité)
-                          │                    ▲
-                          └──► Atelier (bouquet/panier) ──┘
-                                       │
-                                Quêtes client (récompense fixe)
+						  │                    ▲
+						  └──► Atelier (bouquet/panier) ──┘
+									   │
+								Quêtes client (récompense fixe)
 
 Pièces d'or ──► Boutique : Graines de rareté / Accessoires / Décorations
 Petits boulots (quotidien) ──► Pièces d'or (fixe)
@@ -303,9 +303,9 @@ Marché.
 
 ```
 valeur = (Σ prix marché courant de chaque plante)
-         × pénalité de répétition (§9.3)
-         × bonus de diversité (§9.3)
-         × bonus accessoire (§11, ×1.00 par défaut)
+		 × pénalité de répétition (§9.3)
+		 × bonus de diversité (§9.3)
+		 × bonus accessoire (§11, ×1.00 par défaut)
 ```
 
 Implémenté dans `BouquetService.compute_value`.
@@ -750,7 +750,7 @@ qui ne touchent jamais aux règles réelles (`complete_today` reste inchangé) :
   compteur de progression cycles-complets/seuil de badge legacy (§16).
 - **Réglages** :
   - Avancer la date simulée d'1 semaine / d'1 mois → relance
-    `check_week_rollover`.
+	`check_week_rollover`.
   - Avancer le cycle des 3 catégories d'un coup.
   - +500 Pièces d'or (test).
   - +4 plantes de test par catégorie dans l'inventaire.

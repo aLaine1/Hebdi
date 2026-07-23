@@ -37,8 +37,11 @@ func test_content_db_variety_database_includes_all_flowers() -> void:
 	var flowers := ContentDB.variety_database.get_by_category("sport")
 	is_true(flowers.size() >= 8, "ContentDB expose les 8 fleurs découvertes, pas seulement un sous-ensemble figé")
 
+## Toutes les variétés réelles ont désormais un rarity.txt explicite (35
+## fleurs/31 légumes catégorisés pour la 1.0) : le cas "fichier absent" se
+## teste sur un id synthétique inexistant plutôt que sur un vrai lot pilote.
 func test_get_rarity_string_missing_returns_empty() -> void:
-	eq(SpriteLibrary.get_rarity_string("flower_001"), "", "pas de rarity.txt déposé sur le lot pilote -> \"\"")
+	eq(SpriteLibrary.get_rarity_string("flower_999"), "", "id sans dossier -> \"\"")
 
 func test_rarity_from_string_defaults_to_common() -> void:
 	eq(PlantVarietyDef.rarity_from_string(""), PlantVarietyDef.Rarity.COMMON, "pas de rarity.txt -> commune")
@@ -50,6 +53,11 @@ func test_rarity_from_string_parses_known_values() -> void:
 	eq(PlantVarietyDef.rarity_from_string("rare"), PlantVarietyDef.Rarity.RARE, "rare")
 	eq(PlantVarietyDef.rarity_from_string("legendaire"), PlantVarietyDef.Rarity.LEGENDARY, "legendaire")
 
-func test_content_db_variety_defaults_to_common_rarity() -> void:
-	var v := ContentDB.get_variety("flower_001")
-	eq(v.rarity, PlantVarietyDef.Rarity.COMMON, "aucun rarity.txt déposé pour le lot pilote -> commune par défaut")
+## flower_001 (Alstromeria) est explicitement "peu_commune" depuis la
+## catégorisation finale — ce test vérifie maintenant qu'une variété
+## explicitement "commune" (flower_004, Bouton d'or) résout bien de bout en
+## bout via ContentDB, plutôt que le repli par défaut (couvert isolément par
+## test_rarity_from_string_defaults_to_common ci-dessus).
+func test_content_db_variety_resolves_explicit_common_rarity() -> void:
+	var v := ContentDB.get_variety("flower_004")
+	eq(v.rarity, PlantVarietyDef.Rarity.COMMON, "flower_004 (Bouton d'or) déclaré commune")

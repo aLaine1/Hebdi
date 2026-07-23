@@ -4,7 +4,7 @@ extends Node
 ## dans un script ne doit jamais rendre une sauvegarde existante illisible.
 
 const SAVE_PATH := "user://save.json"
-const SCHEMA_VERSION := 8
+const SCHEMA_VERSION := 9
 
 var data: Dictionary = {}
 
@@ -64,6 +64,10 @@ func _default_data() -> Dictionary:
 			"total_gold_earned": 0,
 			"max_bouquet_diversity_sold": 0,
 		},
+		"tutorial": {                    # onboarding progressif (voir TutorialService) — palier 0 = Jardin seul
+			"stage": 0,
+			"seed_category_id": "",
+		},
 	}
 
 ## Étape par incrément de SCHEMA_VERSION, jamais rétroactive : une save migrée
@@ -98,6 +102,10 @@ func _migrate(raw: Dictionary) -> Dictionary:
 	if version < 8:
 		_migrate_v7_to_v8(raw)
 		version = 8
+
+	if version < 9:
+		_migrate_v8_to_v9(raw)
+		version = 9
 
 	raw["schema_version"] = version
 
@@ -196,6 +204,18 @@ func _migrate_v7_to_v8(raw: Dictionary) -> void:
 	for accessory_id in owned:
 		uses[accessory_id] = 5
 	raw["owned_accessories"] = uses
+
+## V8 -> V9 : ajout de l'onboarding progressif (TutorialService) — verrouille
+## Atelier/Marché/Journal et le marque-page de quête au tout premier
+## lancement, révélés étape par étape (arrosage -> vente -> accessoires ->
+## graines -> quêtes). Une save déjà existante a par définition déjà appris
+## toutes ces mécaniques : elle reçoit directement le palier final
+## (STAGE_QUESTS_UNLOCKED = 4, dupliqué en dur ici comme les migrations
+## précédentes plutôt que référencé depuis TutorialService) plutôt que d'être
+## re-verrouillée — jamais punitif, même logique que `_migrate_v6_to_v7` pour
+## `tutorial_index`.
+func _migrate_v8_to_v9(raw: Dictionary) -> void:
+	raw["tutorial"] = {"stage": 4, "seed_category_id": ""}
 
 ## Crédite amount Pièces d'or ET le compteur vie entière (design v3 §10,
 ## GOLD_MILESTONE se base sur le cumulé, pas le solde courant) — point de

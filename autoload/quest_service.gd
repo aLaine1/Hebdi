@@ -68,6 +68,30 @@ func dev_force_new_quest() -> void:
 	SaveManager.data["quests"]["active"] = {}
 	ensure_active_quest()
 
+## Quête d'introduction de l'onboarding progressif (TutorialService, palier
+## STAGE_QUESTS_UNLOCKED) : appelée une seule fois, quand la graine peu commune
+## achetée pendant le tutoriel finit par pousser. Écrite à la main plutôt que
+## tirée de TUTORIAL_QUESTS/generate_quest() — assignée directement à
+## `active` SANS toucher `tutorial_index`, pour ne pas interférer avec le
+## mini-tutoriel de quêtes existant (TUTORIAL_QUESTS) ni avec sa refonte
+## prévue séparément. Effet de bord accepté pour l'instant : `complete_quest`
+## avance quand même `tutorial_index` de 0 à 1 en la complétant (il ne
+## regarde que la valeur courante, jamais quelle quête vient d'être
+## complétée) — la 1ʳᵉ quête scriptée existante ("vendre un panier") sera donc
+## sautée une fois ; à revoir quand la génération de quête sera reprise.
+func start_tutorial_intro_quest(category_id: String) -> void:
+	SaveManager.data["quests"]["active"] = {
+		"id": "quest_tutorial_intro_%d" % Time.get_ticks_usec(),
+		"category_id": category_id,
+		"min_distinct_varieties": 3,
+		"required_accessory_tag": "",
+		"min_value_gold": 0.0,
+		"require_uncommon_variety": true,
+		"reward_gold": 60,
+		"flavor": "Tu trouveras ici les requêtes de tes clients. Le client d'aujourd'hui aimerait un bouquet ou un panier composé de 3 variétés différentes, dont au moins une peu commune.",
+	}
+	SaveManager.save_data()
+
 ## La prochaine quête du parcours : une des 4 étapes scriptées du tutoriel
 ## (dans l'ordre, une seule fois chacune) tant que tutorial_index n'a pas
 ## dépassé TUTORIAL_QUESTS, puis génération aléatoire indéfiniment.
@@ -142,6 +166,18 @@ func matches(quest: Dictionary, variety_ids: Array, accessory_id: String = "") -
 	if min_value > 0.0:
 		var bonus := AccessoryService.bonus_multiplier_for(accessory_id)
 		if BouquetService.compute_value(variety_ids, bonus) < min_value:
+			return false
+
+	# Quête d'introduction du tutoriel (voir start_tutorial_intro_quest) :
+	# au moins une des variétés composées doit être de rareté peu commune.
+	if quest.get("require_uncommon_variety", false):
+		var has_uncommon := false
+		for variety_id in distinct.keys():
+			var v: PlantVarietyDef = ContentDB.get_variety(variety_id)
+			if v != null and v.rarity == PlantVarietyDef.Rarity.UNCOMMON:
+				has_uncommon = true
+				break
+		if not has_uncommon:
 			return false
 
 	return true

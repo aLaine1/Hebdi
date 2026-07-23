@@ -26,6 +26,16 @@ extends Node
 ## vrai jour/semaine/mois. Ne touche jamais complete_today ni ses règles.
 var dev_mode: bool = false
 
+## Contrôle uniquement la VISIBILITÉ du toggle dev_mode dans les Réglages
+## (voir settings.gd::reveal_dev_mode_toggle), pas dev_mode lui-même : masqué
+## par défaut pour qu'il n'apparaisse jamais à l'unique utilisatrice/
+## utilisateur de la version publiée, révélé en prod pour la développeuse/le
+## développeur via un geste caché (voir main.gd, 7 taps sur le titre
+## "Réglages"). Pas persistant non plus, mais survit à un
+## reload_current_scene (déclenché par les boutons dev) puisque c'est un
+## autoload : pas besoin de refaire le geste après chaque action dev.
+var dev_tools_unlocked: bool = false
+
 func complete_today(category_id: String) -> void:
 	var category_def: CategoryDef = ContentDB.get_category(category_id)
 	_ensure_current_cycle(category_id, category_def)

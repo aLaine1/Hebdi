@@ -108,6 +108,7 @@ func _build_seeds() -> void:
 
 func _on_buy_seed(category_id: String, rarity: PlantVarietyDef.Rarity) -> void:
 	if SeedShopService.buy_seed(category_id, rarity):
+		TutorialService.on_seed_purchased(category_id, rarity)
 		_refresh()
 
 ## --- Accessoires ---

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dfgu5yklpodxm" path="res://scenes/garden/parcelle.gd" id="1"]
 [ext_resource type="Script" uid="uid://bi1wpl10j8djk" path="res://scenes/garden/plant_placeholder.gd" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/main/TutorialBanner.tscn" id="3"]
 
 [sub_resource type="Gradient" id="fertilizer_dot_shape"]
 offsets = PackedFloat32Array(0, 1)
@@ -67,6 +68,11 @@ theme_override_colors/font_color = Color(0.44, 0.4, 0.34, 1)
 theme_override_font_sizes/font_size = 19
 horizontal_alignment = 1
 autowrap_mode = 2
+
+[node name="TutorialBanner" parent="CategoryPrompt" instance=ExtResource("3")]
+visible = false
+layout_mode = 2
+tab_id = "garden"
 
 [node name="Center" type="CenterContainer" parent="." unique_id=1463983350]
 layout_mode = 1

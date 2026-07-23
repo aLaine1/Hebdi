@@ -218,6 +218,7 @@ NavButton/colors/font_color = Color(0.44, 0.4, 0.34, 1)
 NavButton/colors/font_hover_color = Color(0.451, 0.741, 0.471, 1)
 NavButton/colors/font_pressed_color = Color(0.361, 0.631, 0.38, 1)
 NavButton/font_sizes/font_size = 14
+NavButton/styles/disabled = SubResource("empty")
 NavButton/styles/focus = SubResource("empty")
 NavButton/styles/hover = SubResource("empty")
 NavButton/styles/normal = SubResource("empty")

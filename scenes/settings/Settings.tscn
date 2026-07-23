@@ -29,6 +29,7 @@ max_value = 59.0
 layout_mode = 2
 
 [node name="DevModeToggle" type="CheckButton" parent="DevTools" unique_id=1213133191]
+visible = false
 layout_mode = 2
 theme_override_colors/font_focus_color = Color(0.2784314, 0.23921569, 0.2, 1)
 theme_override_colors/font_hover_pressed_color = Color(0.2784314, 0.23921569, 0.2, 1)
@@ -77,6 +78,12 @@ layout_mode = 2
 text = "Forcer une nouvelle quête"
 autowrap_mode = 2
 
+[node name="SkipTutorialButton" type="Button" parent="DevTools" unique_id=598910171]
+visible = false
+layout_mode = 2
+text = "Passer le tutoriel"
+autowrap_mode = 2
+
 [node name="ResetButton" type="Button" parent="DevTools" unique_id=598910166]
 visible = false
 layout_mode = 2
@@ -93,4 +100,5 @@ autowrap_mode = 2
 [connection signal="pressed" from="DevTools/AddInventoryButton" to="." method="_on_add_inventory_button_pressed"]
 [connection signal="pressed" from="DevTools/ForceMarketButton" to="." method="_on_force_market_button_pressed"]
 [connection signal="pressed" from="DevTools/ForceQuestButton" to="." method="_on_force_quest_button_pressed"]
+[connection signal="pressed" from="DevTools/SkipTutorialButton" to="." method="_on_skip_tutorial_button_pressed"]
 [connection signal="pressed" from="DevTools/ResetButton" to="." method="_on_reset_button_pressed"]

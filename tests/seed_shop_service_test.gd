@@ -116,3 +116,47 @@ func test_no_pending_seed_keeps_common_draw_restricted_to_common_rarity() -> voi
 	is_true(variety != null and variety.category_id == "sport" and variety.rarity == PlantVarietyDef.Rarity.COMMON, "tirage commun -> variété commune de la catégorie")
 	is_true(not SeedShopService.is_locked("sport"), "aucun verrou sans achat")
 	_unregister_test_variety("test_rare_sport")
+
+## Même principe (doc 3.3) que le tirage commun, appliqué cette fois au
+## tirage restreint à un palier acheté (_draw_from_rarity) : une variété de ce
+## palier déjà "complete" dans l'herbier ne doit plus sortir tant qu'il en
+## reste une incomplète. "lesson" (arbres) n'a aucune vraie variété rare —
+## utilisé ici comme catégorie neutre pour ne mélanger que les 2 variétés
+## injectées par ce test, tirage déterministe sur la seule incomplète.
+func test_purchased_seed_draw_excludes_completed_varieties() -> void:
+	_fresh(2026, 1, 5)
+	_register_test_variety("test_rare_a", "lesson", PlantVarietyDef.Rarity.RARE)
+	_register_test_variety("test_rare_b", "lesson", PlantVarietyDef.Rarity.RARE)
+	HabitService.check_week_rollover()
+	SaveManager.data["herbarium"].append({
+		"variety_id": "test_rare_a", "category_id": "lesson",
+		"week_obtained": "x", "status": "complete", "stage": 4, "gilded": false,
+	})
+	SaveManager.data["gold_currency"] = 999
+	is_true(SeedShopService.buy_seed("lesson", PlantVarietyDef.Rarity.RARE), "achat réussi")
+
+	IsoWeek._set_fixed_now(2026, 2, 2)  # mois suivant -> nouveau cycle mensuel (lesson)
+	HabitService.check_week_rollover()
+
+	eq(SaveManager.data["categories"]["lesson"]["variety_id"], "test_rare_b", "seule variété rare encore incomplète tirée, pas celle déjà complète")
+	_unregister_test_variety("test_rare_a")
+	_unregister_test_variety("test_rare_b")
+
+## Repli doc 3.3 côté palier acheté : si la seule variété disponible dans ce
+## palier est déjà complète, le tirage retombe dessus plutôt que d'échouer.
+func test_purchased_seed_draw_falls_back_to_full_rarity_pool_once_all_completed() -> void:
+	_fresh(2026, 1, 5)
+	_register_test_variety("test_rare_a", "lesson", PlantVarietyDef.Rarity.RARE)
+	HabitService.check_week_rollover()
+	SaveManager.data["herbarium"].append({
+		"variety_id": "test_rare_a", "category_id": "lesson",
+		"week_obtained": "x", "status": "complete", "stage": 4, "gilded": false,
+	})
+	SaveManager.data["gold_currency"] = 999
+	is_true(SeedShopService.buy_seed("lesson", PlantVarietyDef.Rarity.RARE), "achat réussi")
+
+	IsoWeek._set_fixed_now(2026, 2, 2)
+	HabitService.check_week_rollover()
+
+	eq(SaveManager.data["categories"]["lesson"]["variety_id"], "test_rare_a", "seule variété rare disponible déjà complète -> repli dessus plutôt qu'un tirage vide")
+	_unregister_test_variety("test_rare_a")

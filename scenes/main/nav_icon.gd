@@ -6,9 +6,11 @@ extends Control
 ## uniforme : traits fins, pas de remplissage, pour rester cohérent et lisible
 ## à petite taille. Dessinées en blanc ; la teinte active/inactive vient du
 ## `modulate`, réglé par main.gd (voir _highlight_active_tab). SETTINGS n'est
-## plus dans la barre de nav (accès temporaire depuis un bouton dédié sur le
-## Jardin, voir garden_root.gd) mais reste ici pour dessiner ce bouton avec le
-## même langage visuel que le reste.
+## plus dans la barre de nav (bouton dédié directement sur Main, voir
+## SettingsButton dans Main.tscn) mais reste ici pour dessiner ce bouton avec
+## le même langage visuel que le reste. Le cadenas du tutoriel (ex-LOCK) est
+## désormais un vrai sprite (voir assets/sprites/nav_bar/ico_lock.png, chargé
+## directement en TextureRect dans Main.tscn) — plus dessiné ici.
 enum Kind { GARDEN, ATELIER, MARKET, JOURNAL, SETTINGS }
 
 const LINE_WIDTH := 2.6

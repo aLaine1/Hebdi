@@ -107,3 +107,50 @@ func test_incomplete_cycle_not_credited() -> void:
 	)
 	eq(herb.size(), 1, "1 entrée d'herbier (plante rencontrée au stade 1)")
 	eq(herb[0]["status"], "incomplete", "statut incomplet")
+
+func _mark_complete(variety_id: String, category_id: String) -> void:
+	SaveManager.data["herbarium"].append({
+		"variety_id": variety_id, "category_id": category_id,
+		"week_obtained": "x", "status": "complete", "stage": 3, "gilded": false,
+	})
+
+## Vérifie le principe doc 3.3 côté tirage gratuit (_draw_common_variety) :
+## une variété commune déjà "complete" dans l'herbier ne doit plus jamais
+## sortir du tirage tant qu'il reste au moins une variété commune incomplète.
+## Rend le test déterministe (pas de assertion statistique sur un tirage
+## uniforme) en ne laissant qu'UNE seule variété commune incomplète : tout
+## tirage qui ressort autre chose que celle-ci prouverait que les complètes
+## ne sont pas exclues.
+func test_common_draw_excludes_completed_varieties() -> void:
+	_fresh(2026, 1, 5)
+	HabitService.check_week_rollover()
+	var common_pool: Array = ContentDB.variety_database.get_by_category("sport").filter(
+		func(v: PlantVarietyDef) -> bool: return v.rarity == PlantVarietyDef.Rarity.COMMON
+	)
+	is_true(common_pool.size() >= 2, "au moins 2 variétés communes dans sport pour un test déterministe")
+	var remaining_id: String = common_pool[-1].id
+	for v in common_pool.slice(0, common_pool.size() - 1):
+		_mark_complete(v.id, "sport")
+
+	var mondays := [[2026, 1, 12], [2026, 1, 19], [2026, 1, 26], [2026, 2, 2], [2026, 2, 9]]
+	for m in mondays:
+		IsoWeek._set_fixed_now(m[0], m[1], m[2])
+		HabitService.dev_advance_cycle("sport")
+		eq(_state("sport")["variety_id"], remaining_id, "tirage restreint à la seule variété commune encore incomplète")
+
+## Repli doc 3.3 : une fois TOUTES les variétés communes de la catégorie
+## complétées, le tirage ne doit pas se bloquer (chaîne vide) mais retomber
+## sur le pool commun complet.
+func test_common_draw_falls_back_to_full_pool_once_all_completed() -> void:
+	_fresh(2026, 1, 5)
+	HabitService.check_week_rollover()
+	var common_pool: Array = ContentDB.variety_database.get_by_category("sport").filter(
+		func(v: PlantVarietyDef) -> bool: return v.rarity == PlantVarietyDef.Rarity.COMMON
+	)
+	for v in common_pool:
+		_mark_complete(v.id, "sport")
+
+	IsoWeek._set_fixed_now(2026, 1, 12)
+	HabitService.dev_advance_cycle("sport")
+	var variety: PlantVarietyDef = ContentDB.get_variety(_state("sport")["variety_id"])
+	is_true(variety != null and variety.rarity == PlantVarietyDef.Rarity.COMMON, "repli sur le pool commun complet plutôt qu'un tirage vide")
