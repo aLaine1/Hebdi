@@ -22,6 +22,7 @@ extends Control
 @onready var add_inventory_button: Button = $DevTools/AddInventoryButton
 @onready var force_market_button: Button = $DevTools/ForceMarketButton
 @onready var force_quest_button: Button = $DevTools/ForceQuestButton
+@onready var show_harvest_recap_button: Button = $DevTools/ShowHarvestRecapButton
 @onready var skip_tutorial_button: Button = $DevTools/SkipTutorialButton
 @onready var reset_button: Button = $DevTools/ResetButton
 
@@ -29,7 +30,7 @@ extends Control
 @onready var _dev_buttons: Array[Button] = [
 	advance_week_button, advance_month_button, advance_cycle_button,
 	add_gold_button, add_inventory_button, force_market_button, force_quest_button,
-	skip_tutorial_button, reset_button,
+	show_harvest_recap_button, skip_tutorial_button, reset_button,
 ]
 
 func _ready() -> void:
@@ -104,6 +105,14 @@ func _on_force_market_button_pressed() -> void:
 func _on_force_quest_button_pressed() -> void:
 	QuestService.dev_force_new_quest()
 	get_tree().reload_current_scene()
+
+## Prévisualise le bilan hebdomadaire (voir HabitService.dev_show_harvest_recap)
+## avec les variétés actuellement plantées — jamais reload_current_scene() ici
+## (voir le commentaire sur dev_show_harvest_recap pour pourquoi ça casserait
+## l'affichage) ; main.gd ferme lui-même les Réglages en réaction au signal
+## pour laisser voir le récap tout de suite.
+func _on_show_harvest_recap_button_pressed() -> void:
+	HabitService.dev_show_harvest_recap()
 
 ## Saute directement à la fin de l'onboarding progressif (voir
 ## TutorialService) — tous les onglets/le marque-page de quête se

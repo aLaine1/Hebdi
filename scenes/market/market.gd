@@ -13,7 +13,7 @@ extends Control
 signal shop_requested(kind: String)
 
 @onready var heading_label: Label = $Header/Heading
-@onready var gold_label: RichTextLabel = $Header/GoldCounter
+@onready var gold_counter: GoldCounter = $Header/GoldCounter
 @onready var _card_vboxes: Dictionary = {
 	"seeds": $Icons/TopRow/SeedsCard/VBox,
 	"accessories": $Icons/BottomRow/AccessoriesCard/VBox,
@@ -33,9 +33,11 @@ func _ready() -> void:
 		_card_vboxes[kind].modulate = Color.WHITE if unlocked else Palette.TEXT_MUTED
 
 ## Appelé par main.gd (Main possède ShopPopup) à chaque fermeture/ouverture,
-## pour refléter l'or dépensé sans que cet onglet ait de référence au popup.
+## pour refléter l'or dépensé sans que cet onglet ait de référence au popup —
+## délègue l'affichage/animation à GoldCounter (voir gold_counter.gd),
+## partagé avec l'Atelier et ShopPopup.
 func refresh_gold_label() -> void:
-	gold_label.text = "[center]%d %s[/center]" % [int(SaveManager.data["gold_currency"]), Palette.GOLD_ICON_BBCODE]
+	gold_counter.refresh()
 
 func _on_seeds_card_gui_input(event: InputEvent) -> void:
 	_on_icon_tapped(event, "seeds")

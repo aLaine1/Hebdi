@@ -1,10 +1,11 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scenes/market/market.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/Graines.png" id="2"]
 [ext_resource type="Texture2D" path="res://assets/sprites/Accessoires.png" id="3"]
 [ext_resource type="Texture2D" path="res://assets/sprites/Décorations.png" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/main/TutorialBanner.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/main/GoldCounter.tscn" id="6"]
 
 [sub_resource type="StyleBoxEmpty" id="NoCardStyle"]
 content_margin_left = 8.0
@@ -43,14 +44,8 @@ text = "Que veux-tu acheter ?"
 horizontal_alignment = 1
 autowrap_mode = 2
 
-[node name="GoldCounter" type="RichTextLabel" parent="Header"]
+[node name="GoldCounter" parent="Header" instance=ExtResource("6")]
 layout_mode = 2
-theme_override_colors/default_color = Color(0.44, 0.4, 0.34, 1)
-theme_override_font_sizes/normal_font_size = 15
-bbcode_enabled = true
-text = "[center]0 [img=18x18]res://assets/sprites/GoldCoin.png[/img][/center]"
-fit_content = true
-scroll_active = false
 
 [node name="TutorialBanner" parent="Header" instance=ExtResource("5")]
 visible = false

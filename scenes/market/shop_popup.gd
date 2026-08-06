@@ -51,6 +51,7 @@ const SEED_RARITY_SHADOW := {
 const GOLD_COIN_TEXTURE := preload("res://assets/sprites/GoldCoin.png")
 
 @onready var title_label: Label = $Card/VBox/Header/Title
+@onready var gold_counter: GoldCounter = $Card/VBox/Footer/CenterContainer/GoldCounter
 @onready var content: VBoxContainer = $Card/VBox/Scroll/Content
 
 var _kind: String = ""
@@ -75,6 +76,7 @@ func _on_close_button_pressed() -> void:
 	close()
 
 func _refresh() -> void:
+	gold_counter.refresh()
 	for child in content.get_children():
 		child.queue_free()
 	match _kind:

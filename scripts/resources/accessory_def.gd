@@ -29,7 +29,11 @@ extends Resource
 ## par défaut à l'ouverture de CompositionPopup — voir
 ## AccessoryService.is_owned et ContentDB.get_default_accessory.
 @export var is_default: bool = false
-## Couleur du repli procédural (AccessoryPlaceholder, en attendant de vrais
-## sprites) — choisie pour évoquer l'accessoire réel (blanc cassé, rouge,
-## doré...) plutôt qu'une palette générique par catégorie.
+## Couleur du repli procédural (AccessoryPlaceholder) — choisie pour évoquer
+## l'accessoire réel (blanc cassé, rouge, doré...) plutôt qu'une palette
+## générique par catégorie. Reste utilisée tant que `sprite` est vide, pour
+## qu'un accessoire ajouté sans sprite reste lisible plutôt qu'invisible.
 @export var swatch_color: Color = Color.WHITE
+## Vrai sprite (assets/sprites/Accessories/) : prioritaire sur le rendu
+## procédural quand renseigné, voir AccessoryPlaceholder._draw().
+@export var sprite: Texture2D = null

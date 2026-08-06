@@ -25,6 +25,7 @@ const COMPOSITION_TITLES := {
 }
 
 @onready var heading_label: Label = $Header/Heading
+@onready var gold_counter: GoldCounter = $Header/GoldCounter
 
 func _ready() -> void:
 	# Même couleur d'accent que le Kicker des Parcelles du Jardin
@@ -33,6 +34,14 @@ func _ready() -> void:
 	# on retombe sur la couleur de marque, qui est de toute façon la valeur
 	# actuelle des 3 accents catégorie (non différenciés, cf. palette.gd).
 	heading_label.add_theme_color_override("font_color", Palette.PRIMARY)
+
+## Appelé par main.gd à la fermeture de CompositionPopup (même schéma que
+## market.gd::refresh_gold_label pour ShopPopup) : une vente change l'or
+## pendant que ce popup masque l'Atelier, l'animation ne doit se jouer qu'une
+## fois revenu sur cet écran, sans quoi elle serait invisible (le popup se
+## ferme dès la vente réussie, voir composition_popup.gd::_on_sell_button_pressed).
+func refresh_gold_label() -> void:
+	gold_counter.refresh()
 
 func _on_bouquet_card_gui_input(event: InputEvent) -> void:
 	_on_card_tapped(event, "sport")

@@ -47,6 +47,7 @@ const TABS := {
 @onready var quest_tab_button: Button = $QuestTabButton
 @onready var shop_popup: Control = $ShopPopup
 @onready var journal_popup: Control = $JournalPopup
+@onready var weekly_recap_popup: Control = $WeeklyRecapPopup
 ## Nav en icônes seules (pas de texte, pour rester lisible à petite taille sur
 ## téléphone — voir nav_icon.gd) : l'onglet actif se marque en teintant l'icône,
 ## pas en changeant une couleur de police.
@@ -76,10 +77,24 @@ var _dev_unlock_tap_count := 0
 var _dev_unlock_last_tap_msec := 0
 
 func _ready() -> void:
+	# Connecté AVANT check_week_rollover() : le rollover du tout premier
+	# _ready() peut lui-même émettre ce signal (récolte(s) de la semaine
+	# passée), voir HabitService.check_week_rollover(). Reste connecté après
+	# coup pour le déclenchement dev sans reload — voir
+	# HabitService.dev_show_harvest_recap().
+	EventBus.harvest_recap_ready.connect(_on_harvest_recap_ready)
 	HabitService.check_week_rollover()
 	EventBus.tutorial_stage_changed.connect(_on_tutorial_stage_changed)
 	_refresh_tab_locks()
 	_show_tab("garden")
+
+func _on_harvest_recap_ready(entries: Array) -> void:
+	# Ferme les Réglages si ouverts : seul déclenchement possible pendant
+	# qu'ils le sont, c'est le bouton dev de prévisualisation (voir
+	# HabitService.dev_show_harvest_recap) — sans quoi le récap resterait
+	# invisible derrière l'overlay.
+	settings_overlay.visible = false
+	weekly_recap_popup.open(entries)
 
 func _on_tutorial_stage_changed(_stage: int) -> void:
 	_refresh_tab_locks()
@@ -116,6 +131,7 @@ func _show_tab(tab_id: String) -> void:
 	view_container.add_child(_current_view)
 	if _current_view.has_signal("composition_requested"):
 		_current_view.composition_requested.connect(_on_composition_requested)
+		composition_popup.visibility_changed.connect(_current_view.refresh_gold_label)
 	if _current_view.has_signal("shop_requested"):
 		_current_view.shop_requested.connect(_on_shop_requested)
 		shop_popup.visibility_changed.connect(_current_view.refresh_gold_label)

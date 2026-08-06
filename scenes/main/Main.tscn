@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scenes/main/main.gd" id="1"]
 [ext_resource type="Script" path="res://scenes/main/nav_icon.gd" id="2"]
@@ -9,6 +9,8 @@
 [ext_resource type="PackedScene" path="res://scenes/market/ShopPopup.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://scenes/journal/JournalPopup.tscn" id="7"]
 [ext_resource type="Texture2D" path="res://assets/sprites/nav_bar/ico_lock.png" id="9"]
+[ext_resource type="PackedScene" path="res://scenes/main/WeeklyRecapPopup.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://scenes/main/AchievementToast.tscn" id="11"]
 
 [sub_resource type="StyleBoxFlat" id="QuestTabStyle"]
 content_margin_left = 10.0
@@ -286,6 +288,12 @@ layout_mode = 1
 grow_horizontal = 2
 grow_vertical = 2
 
+[node name="WeeklyRecapPopup" parent="." instance=ExtResource("10")]
+visible = false
+layout_mode = 1
+grow_horizontal = 2
+grow_vertical = 2
+
 [node name="SettingsOverlay" type="Control" parent="."]
 visible = false
 anchors_preset = 15
@@ -333,6 +341,9 @@ horizontal_scroll_mode = 0
 
 [node name="Settings" parent="SettingsOverlay/Card/VBox/Scroll" instance=ExtResource("3")]
 layout_mode = 2
+
+[node name="AchievementToast" parent="." instance=ExtResource("11")]
+layout_mode = 1
 
 [connection signal="pressed" from="NavBar/Buttons/GardenButton" to="." method="_on_garden_button_pressed"]
 [connection signal="pressed" from="NavBar/Buttons/AtelierButton" to="." method="_on_atelier_button_pressed"]

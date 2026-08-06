@@ -1,32 +1,38 @@
 class_name AccessoryPlaceholder
 extends Control
 
-## Icône procédurale d'un accessoire, en attendant de vrais sprites (voir
-## design v4 §9) — même esprit que PlantPlaceholder (scenes/garden/
-## plant_placeholder.gd) : un repli doux et coloré plutôt qu'un rectangle
-## gris, dessiné en _draw() plutôt qu'un asset. Une silhouette par famille
-## (AccessoryDef.category_id) — ruban noué pour un bouquet (sport), panier
-## tressé pour un panier (activity) — teintée par AccessoryDef.swatch_color
-## pour rester reconnaissable même en petite taille dans le carrousel de
-## CompositionPopup.
+## Icône d'un accessoire : un vrai sprite (AccessoryDef.sprite, assets/sprites/
+## Accessories/) si renseigné, sinon un repli procédural doux et coloré plutôt
+## qu'un rectangle gris — même esprit que PlantPlaceholder (scenes/garden/
+## plant_placeholder.gd), "l'app reste jolie même sans asset". Une silhouette
+## par famille (AccessoryDef.category_id) — ruban noué pour un bouquet
+## (sport), panier tressé pour un panier (activity) — teintée par
+## AccessoryDef.swatch_color pour rester reconnaissable même en petite taille
+## dans le carrousel de CompositionPopup.
 ##
-## Fond circulaire à ton neutre MOYEN derrière la silhouette (même idée que
-## le plateau de PlantPlaceholder, en plus simple) : un swatch_color très
-## clair (cordon blanc) comme très sombre/saturé (ruban rouge) restent tous
-## les deux lisibles contre un fond ni trop clair ni trop foncé — un fond
-## clair n'aiderait que les couleurs sombres, un fond sombre que les claires.
+## Fond circulaire à ton neutre MOYEN derrière la silhouette PROCÉDURALE
+## (même idée que le plateau de PlantPlaceholder, en plus simple) : un
+## swatch_color très clair (cordon blanc) comme très sombre/saturé (ruban
+## rouge) restent tous les deux lisibles contre un fond ni trop clair ni trop
+## foncé. Un vrai sprite n'en a pas besoin (déjà lisible tel quel, même
+## traitement que les icônes de la nav bar/du Journal).
 
 const _BACKDROP_COLOR := Color(0.78, 0.75, 0.70)
 
 var category_id: String = "sport"
 var swatch_color: Color = Color.WHITE
+var sprite: Texture2D = null
 
 func set_accessory(accessory: AccessoryDef) -> void:
 	category_id = accessory.category_id
 	swatch_color = accessory.swatch_color
+	sprite = accessory.sprite
 	queue_redraw()
 
 func _draw() -> void:
+	if sprite:
+		draw_texture_rect(sprite, Rect2(Vector2.ZERO, size), false)
+		return
 	var radius: float = min(size.x, size.y) * 0.48
 	draw_circle(size * 0.5, radius, _BACKDROP_COLOR)
 	if category_id == "activity":

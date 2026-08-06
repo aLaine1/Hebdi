@@ -25,6 +25,7 @@ func check_all() -> void:
 		if _progress(achievement) >= achievement.threshold:
 			SaveManager.data["achievements"][achievement.id] = IsoWeek.today_date_string()
 			unlocked_any = true
+			EventBus.achievement_unlocked.emit(achievement.id)
 	if unlocked_any:
 		SaveManager.save_data()
 

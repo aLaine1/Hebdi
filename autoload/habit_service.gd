@@ -36,6 +36,14 @@ var dev_mode: bool = false
 ## autoload : pas besoin de refaire le geste après chaque action dev.
 var dev_tools_unlocked: bool = false
 
+## Rempli par check_week_rollover() : une entrée par catégorie dont le cycle
+## vient tout juste de se terminer AVEC la plante à son stade final (voir
+## _finalize_cycle) — sert uniquement au récapitulatif hebdomadaire affiché
+## une fois au lancement de l'app (voir main.gd). Pas persisté dans
+## SaveManager : recalculé/vidé à chaque check_week_rollover(), jamais
+## rejoué après consultation.
+var pending_harvest_recap: Array = []
+
 func complete_today(category_id: String) -> void:
 	var category_def: CategoryDef = ContentDB.get_category(category_id)
 	_ensure_current_cycle(category_id, category_def)
@@ -195,9 +203,31 @@ func _apply_watering(category_id: String, state: Dictionary, category_def: Categ
 ## aussi AchievementService (ancienneté notamment, qui change chaque jour
 ## même sans autre action du joueur).
 func check_week_rollover() -> void:
+	pending_harvest_recap = []
 	for category_id in ContentDB.categories.keys():
 		_ensure_current_cycle(category_id, ContentDB.get_category(category_id))
 	AchievementService.check_all()
+	if not pending_harvest_recap.is_empty():
+		EventBus.harvest_recap_ready.emit(pending_harvest_recap)
+
+## Mode développeur (Réglages) : prévisualise l'animation de WeeklyRecapPopup
+## à la demande avec les variétés actuellement plantées dans chaque catégorie,
+## sans toucher au cycle en cours ni à la vraie progression — le déclenchement
+## normal (check_week_rollover au lancement) ne se reproduit qu'une fois par
+## semaine réelle, ce qui ne laisse aucune façon de le tester manuellement
+## autrement. N'utilise volontairement PAS un reload_current_scene() comme les
+## autres outils dev : ça détruirait Main avant que sa propre
+## check_week_rollover() (dans _ready) n'écrase pending_harvest_recap, donc le
+## récap ne s'afficherait jamais — voir EventBus.harvest_recap_ready, déjà
+## écouté par Main sans reload.
+func dev_show_harvest_recap() -> void:
+	var entries: Array = []
+	for category_id in ContentDB.categories.keys():
+		var state: Dictionary = SaveManager.data["categories"].get(category_id, {})
+		if not state.is_empty():
+			entries.append({"category_id": category_id, "variety_id": state["variety_id"]})
+	if not entries.is_empty():
+		EventBus.harvest_recap_ready.emit(entries)
 
 func _current_sub_period_id(category_def: CategoryDef) -> String:
 	if category_def.cycle_period == CategoryDef.CyclePeriod.MONTH:
@@ -278,6 +308,15 @@ func _finalize_cycle(category_id: String, state: Dictionary, category_def: Categ
 	if state["stage"] > 0:
 		var herbarium_entry := _record_herbarium_entry(category_id, state, category_def)
 		EventBus.variety_obtained.emit(herbarium_entry)
+
+	# Alimente le récapitulatif hebdomadaire (voir pending_harvest_recap) :
+	# seules les plantes VRAIMENT récoltées (stade final atteint) y figurent,
+	# pas un cycle incomplet.
+	if state["stage"] >= category_def.max_stage:
+		pending_harvest_recap.append({
+			"category_id": category_id,
+			"variety_id": state["variety_id"],
+		})
 
 	# Le crédit du badge se fait désormais à la complétion de la plante (voir
 	# _apply_watering), plus à la fin du cycle — rien à créditer ici. Jamais de

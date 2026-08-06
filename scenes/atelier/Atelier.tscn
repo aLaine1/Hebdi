@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://cxtogyg50hwbi" path="res://assets/sprites/Bouquet.png" id="5"]
 [ext_resource type="Texture2D" uid="uid://bg4u7jwrnirou" path="res://assets/sprites/Panier.png" id="6"]
 [ext_resource type="PackedScene" path="res://scenes/main/TutorialBanner.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/main/GoldCounter.tscn" id="8"]
 
 [sub_resource type="StyleBoxEmpty" id="NoCardStyle"]
 content_margin_left = 3.0
@@ -44,6 +45,9 @@ theme_override_font_sizes/font_size = 19
 text = "Que veux-tu composer ?"
 horizontal_alignment = 1
 autowrap_mode = 2
+
+[node name="GoldCounter" parent="Header" instance=ExtResource("8")]
+layout_mode = 2
 
 [node name="TutorialBanner" parent="Header" instance=ExtResource("7")]
 visible = false

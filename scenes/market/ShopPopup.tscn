@@ -1,6 +1,23 @@
-[gd_scene format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scenes/market/shop_popup.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/main/GoldCounter.tscn" id="2"]
+
+[sub_resource type="StyleBoxFlat" id="FooterFrameStyle"]
+bg_color = Color(0.949, 0.918, 0.859, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.886, 0.851, 0.788, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_left = 12
+corner_radius_bottom_right = 12
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
 
 [node name="ShopPopup" type="Control"]
 anchors_preset = 15
@@ -53,6 +70,16 @@ horizontal_scroll_mode = 0
 [node name="Content" type="VBoxContainer" parent="Card/VBox/Scroll"]
 layout_mode = 2
 size_flags_horizontal = 3
+
+[node name="Footer" type="PanelContainer" parent="Card/VBox"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("FooterFrameStyle")
+
+[node name="CenterContainer" type="CenterContainer" parent="Card/VBox/Footer"]
+layout_mode = 2
+
+[node name="GoldCounter" parent="Card/VBox/Footer/CenterContainer" instance=ExtResource("2")]
+layout_mode = 2
 
 [connection signal="gui_input" from="Dim" to="." method="_on_dim_gui_input"]
 [connection signal="pressed" from="Card/VBox/Header/CloseButton" to="." method="_on_close_button_pressed"]

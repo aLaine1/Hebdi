@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="AccessoryDef" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="AccessoryDef" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/accessory_def.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/Accessories/plastic_crate.png" id="2"]
 
 [resource]
 script = ExtResource("1")
@@ -11,3 +12,4 @@ bonus_multiplier = 1.12
 tag = "cagette_plastique"
 category_id = "activity"
 swatch_color = Color(0.55, 0.75, 0.85, 1)
+sprite = ExtResource("2")

@@ -1,5 +1,14 @@
 extends PanelContainer
 
+## Toute la cellule (PanelContainer racine + VBox + NameLabel dans
+## HerbariumCell.tscn) est mouse_filter=IGNORE : ni bouton ni gui_input ici,
+## mais un Container/PanelContainer non marqué IGNORE absorbe quand même le
+## toucher par défaut (STOP), ce qui empêchait le ScrollContainer parent de
+## recevoir le drag — le scroll tactile devenait quasi impossible sur mobile
+## puisque les cellules recouvrent la quasi-totalité de la grille (contraste
+## avec tracker.gd, qui scrolle bien : ses cellules sont de simples Label,
+## IGNORE par défaut).
+
 const SILVER_FRAME := preload("res://scenes/herbarium/complete_frame.tres")
 const GOLD_FRAME := preload("res://scenes/herbarium/complete_frame_gold.tres")
 ## Teinte "masquée" partagée par le nom tant caché (set_entry, avant

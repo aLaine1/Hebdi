@@ -33,11 +33,19 @@ func _legacy_achievement_ids() -> Array:
 			legacy.append(id)
 	return legacy
 
+## Chaque nœud ci-dessous est mouse_filter=IGNORE : la carte est purement
+## informative (aucun gui_input, aucun bouton), mais un PanelContainer/
+## HBoxContainer/VBoxContainer/RichTextLabel non marqué IGNORE absorbe quand
+## même le toucher par défaut (STOP) — ça empêchait le ScrollContainer parent
+## de recevoir le drag, rendant le scroll tactile quasi impossible sur mobile
+## puisque les cartes recouvrent la quasi-totalité de la liste (même bug que
+## herbarium_cell.gd, voir son commentaire pour le détail du mécanisme).
 func _build_card(id: String, display_name: String, locked_hint: String) -> PanelContainer:
 	var unlocked_date: String = SaveManager.data["achievements"].get(id, "")
 	var unlocked: bool = not unlocked_date.is_empty()
 
 	var card := PanelContainer.new()
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var style := StyleBoxFlat.new()
 	style.bg_color = Palette.SURFACE
 	style.border_color = Palette.GOLD if unlocked else Palette.BORDER
@@ -47,10 +55,12 @@ func _build_card(id: String, display_name: String, locked_hint: String) -> Panel
 	card.add_theme_stylebox_override("panel", style)
 
 	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(row)
 
 	var badge := Panel.new()
 	badge.custom_minimum_size = Vector2(28, 28)
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var badge_style := StyleBoxFlat.new()
 	badge_style.bg_color = Palette.GOLD if unlocked else Palette.SURFACE_ALT
 	badge_style.set_corner_radius_all(14)
@@ -59,12 +69,14 @@ func _build_card(id: String, display_name: String, locked_hint: String) -> Panel
 
 	var texts := VBoxContainer.new()
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(texts)
 
 	var name_label := RichTextLabel.new()
 	name_label.bbcode_enabled = true
 	name_label.fit_content = true
 	name_label.scroll_active = false
+	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	name_label.text = display_name
 	name_label.modulate = Color.WHITE if unlocked else Palette.TEXT_MUTED
 	texts.add_child(name_label)
@@ -73,6 +85,7 @@ func _build_card(id: String, display_name: String, locked_hint: String) -> Panel
 	detail_label.bbcode_enabled = true
 	detail_label.fit_content = true
 	detail_label.scroll_active = false
+	detail_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	detail_label.add_theme_font_size_override("normal_font_size", 13)
 	detail_label.modulate = Palette.TEXT_MUTED
 	# Le nom (moins évident, façon titre) reste toujours visible, mais ce qu'il
