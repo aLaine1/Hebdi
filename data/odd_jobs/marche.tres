@@ -5,5 +5,5 @@
 [resource]
 script = ExtResource("1")
 id = "marche"
-display_name = "Marcher 10 minutes dehors"
+display_name = "Atteindre 8000 pas aujourd'hui"
 reward_gold = 5

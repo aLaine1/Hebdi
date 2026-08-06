@@ -51,7 +51,6 @@ const ODD_JOB_PATHS: Array[String] = [
 	"res://data/odd_jobs/lecture.tres",
 	"res://data/odd_jobs/hydratation.tres",
 	"res://data/odd_jobs/meditation.tres",
-	"res://data/odd_jobs/etirement.tres",
 	"res://data/odd_jobs/marche.tres",
 ]
 ## Décorations de jardin (design v3 §9) — sink cosmétique pur, sans impact

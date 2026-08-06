@@ -5,5 +5,5 @@
 [resource]
 script = ExtResource("1")
 id = "meditation"
-display_name = "Méditer 5 minutes"
+display_name = "Faire une séance de méditation"
 reward_gold = 5

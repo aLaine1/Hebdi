@@ -5,5 +5,5 @@
 [resource]
 script = ExtResource("1")
 id = "hydratation"
-display_name = "Boire un grand verre d'eau"
+display_name = "Boire 5 grands verres d'eau"
 reward_gold = 5

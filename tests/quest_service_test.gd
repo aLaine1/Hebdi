@@ -29,30 +29,28 @@ func test_generate_quest_follows_scripted_tutorial_in_order() -> void:
 		eq(quest["reward_gold"], expected["reward_gold"], "étape %d : récompense scriptée" % i)
 		is_true(not String(quest["id"]).is_empty(), "étape %d : id généré" % i)
 
-func test_first_tutorial_quest_is_a_free_panier() -> void:
+## L'ex-étape 1 ("vendre un panier sans contrainte") a été retirée : le
+## joueur a déjà composé/vendu bien avant que le marque-page de quête ne se
+## débloque (onboarding global + quête d'introduction, voir
+## test_completing_intro_quest_does_not_advance_tutorial_index_or_skip_first_step
+## plus bas) — elle n'apprenait plus rien de neuf à ce stade.
+func test_first_tutorial_quest_requires_ruban_rouge() -> void:
 	_fresh()
 	var quest: Dictionary = QuestService.TUTORIAL_QUESTS[0]
-	eq(quest["category_id"], "activity", "quête 1 : un panier (légumes)")
-	eq(quest["required_accessory_tag"], "", "quête 1 : sans contrainte d'accessoire")
-	eq(quest["min_value_gold"], 0.0, "quête 1 : sans contrainte de valeur")
+	eq(quest["category_id"], "sport", "quête 1 : un bouquet (fleurs)")
+	eq(quest["required_accessory_tag"], "ruban_rouge", "quête 1 : ruban rouge exigé")
 
-func test_second_tutorial_quest_requires_ruban_rouge() -> void:
+func test_second_tutorial_quest_requires_three_distinct_varieties() -> void:
 	_fresh()
 	var quest: Dictionary = QuestService.TUTORIAL_QUESTS[1]
-	eq(quest["category_id"], "sport", "quête 2 : un bouquet (fleurs)")
-	eq(quest["required_accessory_tag"], "ruban_rouge", "quête 2 : ruban rouge exigé")
+	eq(quest["category_id"], "activity", "quête 2 : un panier (légumes)")
+	eq(quest["min_distinct_varieties"], 3, "quête 2 : 3 variétés distinctes")
 
-func test_third_tutorial_quest_requires_three_distinct_varieties() -> void:
+func test_third_tutorial_quest_requires_minimum_value() -> void:
 	_fresh()
 	var quest: Dictionary = QuestService.TUTORIAL_QUESTS[2]
-	eq(quest["category_id"], "activity", "quête 3 : un panier (légumes)")
-	eq(quest["min_distinct_varieties"], 3, "quête 3 : 3 variétés distinctes")
-
-func test_fourth_tutorial_quest_requires_minimum_value() -> void:
-	_fresh()
-	var quest: Dictionary = QuestService.TUTORIAL_QUESTS[3]
-	eq(quest["category_id"], "sport", "quête 4 : un bouquet (fleurs)")
-	is_true(float(quest["min_value_gold"]) > 0.0, "quête 4 : valeur minimale exigée")
+	eq(quest["category_id"], "sport", "quête 3 : un bouquet (fleurs)")
+	is_true(float(quest["min_value_gold"]) > 0.0, "quête 3 : valeur minimale exigée")
 
 func test_generate_quest_after_tutorial_is_random_and_never_lesson() -> void:
 	_fresh()
@@ -133,7 +131,7 @@ func test_matches_minimum_sale_value_accounts_for_accessory_bonus() -> void:
 
 func test_complete_quest_success_credits_fixed_reward_and_advances_tutorial() -> void:
 	_fresh()
-	_set_active_quest({"id": "q1", "category_id": "sport", "min_distinct_varieties": 2, "required_accessory_tag": "", "min_value_gold": 0.0, "reward_gold": 50})
+	_set_active_quest({"id": "q1", "category_id": "sport", "min_distinct_varieties": 2, "required_accessory_tag": "", "min_value_gold": 0.0, "reward_gold": 50, "is_tutorial_step": true})
 	_set_tutorial_index(1)
 	InventoryService.add_item("flower_001", 1)
 	InventoryService.add_item("flower_002", 1)
@@ -147,6 +145,52 @@ func test_complete_quest_success_credits_fixed_reward_and_advances_tutorial() ->
 
 	var new_active := QuestService.get_active_quest()
 	is_true(not new_active.is_empty() and new_active["id"] != "q1", "une nouvelle quête active est aussitôt disponible")
+
+## Bug corrigé : la quête d'introduction du palier "graines" (voir
+## TutorialService.refresh -> start_tutorial_intro_quest) n'appartient pas à
+## TUTORIAL_QUESTS et ne doit donc jamais faire avancer tutorial_index — sans
+## quoi TUTORIAL_QUESTS[0] ne s'affichait jamais, silencieusement "consommé"
+## par la quête d'intro (voir l'ancien commentaire sur
+## start_tutorial_intro_quest).
+func test_completing_intro_quest_does_not_advance_tutorial_index_or_skip_first_step() -> void:
+	_fresh()
+	QuestService.start_tutorial_intro_quest("sport")
+	eq(int(SaveManager.data["quests"]["tutorial_index"]), 0, "tutorial_index inchangé tant que la quête d'intro n'est pas complétée")
+
+	# La quête d'intro exige 3 variétés distinctes dont au moins une peu
+	# commune (voir start_tutorial_intro_quest) : flower_001 (peu commune),
+	# flower_004 et flower_005 (communes) suffisent.
+	InventoryService.add_item("flower_001", 1)
+	InventoryService.add_item("flower_004", 1)
+	InventoryService.add_item("flower_005", 1)
+	is_true(QuestService.complete_quest(["flower_001", "flower_004", "flower_005"]), "quête d'intro complétée")
+	eq(int(SaveManager.data["quests"]["tutorial_index"]), 0, "la quête d'intro ne fait PAS avancer tutorial_index")
+
+	var next_quest := QuestService.get_active_quest()
+	var expected: Dictionary = QuestService.TUTORIAL_QUESTS[0]
+	eq(next_quest["category_id"], expected["category_id"], "TUTORIAL_QUESTS[0] proposée ensuite, jamais sautée")
+	eq(next_quest["min_distinct_varieties"], expected["min_distinct_varieties"], "TUTORIAL_QUESTS[0] proposée ensuite, jamais sautée")
+
+## Bug corrigé : le tirage de l'accessoire exigé piochait dans tous les
+## accessoires achetables toutes catégories confondues au lieu de filtrer sur
+## la catégorie de la quête — une quête "panier" pouvait exiger un ruban de
+## bouquet, un carrousel qui n'apparaît jamais pour un panier dans
+## CompositionPopup (voir composition_popup.gd::get_accessories_for_category),
+## rendant la quête impossible à compléter.
+func test_generate_random_quest_accessory_requirement_matches_its_own_category() -> void:
+	_fresh()
+	_set_tutorial_index(QuestService.TUTORIAL_QUESTS.size())
+	for i in 60:
+		var quest := QuestService.generate_quest()
+		var tag: String = quest["required_accessory_tag"]
+		if tag.is_empty():
+			continue
+		var found := false
+		for accessory: AccessoryDef in ContentDB.get_accessories_for_category(quest["category_id"]):
+			if accessory.tag == tag:
+				found = true
+				break
+		is_true(found, "l'accessoire exigé appartient à la catégorie de la quête, jamais l'autre famille")
 
 func test_complete_quest_after_tutorial_does_not_advance_index_further() -> void:
 	_fresh()

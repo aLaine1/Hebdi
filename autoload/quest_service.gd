@@ -10,23 +10,27 @@ extends Node
 ## tourne toutes les 24h que le joueur y touche ou non) : une seule fois
 ## renouvelée, immédiatement après complétion.
 ##
-## Les 4 premières quêtes de la partie sont scriptées comme un mini-tutoriel
-## plutôt que tirées au hasard — chacune introduit une mécanique précise dans
+## Les 3 premières quêtes suivant la quête d'introduction (voir
+## start_tutorial_intro_quest) sont scriptées comme un mini-tutoriel plutôt
+## que tirées au hasard — chacune introduit une mécanique précise dans
 ## l'ordre où le joueur en a besoin (voir TUTORIAL_QUESTS). Au-delà, génération
 ## aléatoire comme avant.
+##
+## Une 1ʳᵉ étape "vendre un panier sans contrainte" existait ici à l'origine,
+## mais l'onboarding progressif global (TutorialService) enseigne déjà
+## composer+vendre AVANT même que le marque-page de quête ne se débloque (et
+## la quête d'introduction elle-même exige déjà une vraie vente) — elle
+## n'apprenait donc plus rien de neuf à ce stade et a été retirée.
 
 ## [POINT OUVERT] Contenu/barème non calibré (design v3 §13) — à ajuster
 ## librement. Chaque quête introduit UNE mécanique, portée par un court énoncé
 ## "client" ("flavor") affiché tel quel par quest_popup.gd plutôt qu'une liste
 ## de critères techniques — voir _describe_quest côté popup pour la génération
 ## aléatoire au-delà, qui n'a pas de texte fixe à afficher.
-##  0. Vendre un panier (2-4 légumes), sans autre contrainte -> la vente.
-##  1. Vendre un bouquet avec le Ruban rouge -> les accessoires.
-##  2. Vendre un panier avec 3 variétés distinctes -> le bonus de diversité.
-##  3. Vendre un bouquet d'une valeur minimale -> viser une composition riche.
+##  0. Vendre un bouquet avec le Ruban rouge -> les accessoires.
+##  1. Vendre un panier avec 3 variétés distinctes -> le bonus de diversité.
+##  2. Vendre un bouquet d'une valeur minimale -> viser une composition riche.
 const TUTORIAL_QUESTS: Array[Dictionary] = [
-	{"category_id": "activity", "min_distinct_varieties": 1, "required_accessory_tag": "", "min_value_gold": 0.0, "reward_gold": 30,
-		"flavor": "Un habitué passe en coup de vent : un panier de légumes fera très bien l'affaire, peu importe la variété."},
 	{"category_id": "sport", "min_distinct_varieties": 1, "required_accessory_tag": "ruban_rouge", "min_value_gold": 0.0, "reward_gold": 50,
 		"flavor": "Une cliente cherche un bouquet à offrir, noué d'un ruban rouge — rien de plus élégant pour une occasion spéciale."},
 	{"category_id": "activity", "min_distinct_varieties": 3, "required_accessory_tag": "", "min_value_gold": 0.0, "reward_gold": 70,
@@ -72,13 +76,10 @@ func dev_force_new_quest() -> void:
 ## STAGE_QUESTS_UNLOCKED) : appelée une seule fois, quand la graine peu commune
 ## achetée pendant le tutoriel finit par pousser. Écrite à la main plutôt que
 ## tirée de TUTORIAL_QUESTS/generate_quest() — assignée directement à
-## `active` SANS toucher `tutorial_index`, pour ne pas interférer avec le
-## mini-tutoriel de quêtes existant (TUTORIAL_QUESTS) ni avec sa refonte
-## prévue séparément. Effet de bord accepté pour l'instant : `complete_quest`
-## avance quand même `tutorial_index` de 0 à 1 en la complétant (il ne
-## regarde que la valeur courante, jamais quelle quête vient d'être
-## complétée) — la 1ʳᵉ quête scriptée existante ("vendre un panier") sera donc
-## sautée une fois ; à revoir quand la génération de quête sera reprise.
+## `active` SANS `is_tutorial_step` (voir generate_quest/complete_quest) : sa
+## complétion ne fait donc jamais avancer `tutorial_index`, sans quoi elle
+## "consommait" silencieusement la place de TUTORIAL_QUESTS[0] sans jamais
+## l'avoir montrée.
 func start_tutorial_intro_quest(category_id: String) -> void:
 	SaveManager.data["quests"]["active"] = {
 		"id": "quest_tutorial_intro_%d" % Time.get_ticks_usec(),
@@ -92,14 +93,18 @@ func start_tutorial_intro_quest(category_id: String) -> void:
 	}
 	SaveManager.save_data()
 
-## La prochaine quête du parcours : une des 4 étapes scriptées du tutoriel
+## La prochaine quête du parcours : une des 3 étapes scriptées du tutoriel
 ## (dans l'ordre, une seule fois chacune) tant que tutorial_index n'a pas
 ## dépassé TUTORIAL_QUESTS, puis génération aléatoire indéfiniment.
+## `is_tutorial_step` marque les quêtes qui viennent réellement de
+## TUTORIAL_QUESTS — seul complete_quest() le lit, pour savoir si
+## tutorial_index doit avancer (voir son commentaire).
 func generate_quest() -> Dictionary:
 	var index: int = int(SaveManager.data["quests"]["tutorial_index"])
 	var quest: Dictionary
 	if index < TUTORIAL_QUESTS.size():
 		quest = TUTORIAL_QUESTS[index].duplicate()
+		quest["is_tutorial_step"] = true
 	else:
 		quest = _generate_random_quest()
 	quest["id"] = "quest_%d" % Time.get_ticks_usec()
@@ -109,10 +114,12 @@ func generate_quest() -> Dictionary:
 ## _RANDOM_CATEGORY_IDS), nombre de variétés distinctes exigées (borné par le
 ## nombre de variétés réellement disponibles dans la catégorie, jamais un
 ## objectif impossible à atteindre) et, une chance sur deux, un tag d'accessoire
-## requis parmi les accessoires achetables (voir
-## ContentDB.get_purchasable_accessories — l'accessoire par défaut de chaque
-## catégorie est exclu du tirage, sans quoi la contrainte serait triviale
-## puisque déjà possédé) — pas forcément déjà acheté, pour donner une raison
+## requis parmi les accessoires achetables DE CETTE CATÉGORIE (voir
+## ContentDB.get_accessories_for_category, filtré sur is_default — jamais
+## ContentDB.get_purchasable_accessories() toutes catégories confondues : une
+## quête "panier" exigeant un accessoire de bouquet serait tout simplement
+## impossible à satisfaire, ce carrousel n'apparaît jamais dans CompositionPopup
+## pour cette catégorie) — pas forcément déjà acheté, pour donner une raison
 ## d'aller l'acheter (design v3 §6). Pas de critère de valeur minimale
 ## au-delà du tutoriel (réservé à la quête scriptée #3) : le hasard porte
 ## uniquement sur diversité/accessoire.
@@ -123,7 +130,9 @@ func _generate_random_quest() -> Dictionary:
 	var min_distinct_varieties: int = randi_range(1, max_distinct)
 
 	var required_accessory_tag := ""
-	var accessories := ContentDB.get_purchasable_accessories()
+	var accessories: Array = ContentDB.get_accessories_for_category(category_id).filter(
+		func(a: AccessoryDef) -> bool: return not a.is_default
+	)
 	if not accessories.is_empty() and randi() % 2 == 0:
 		var accessory: AccessoryDef = accessories[randi() % accessories.size()]
 		required_accessory_tag = accessory.tag
@@ -188,8 +197,11 @@ func matches(quest: Dictionary, variety_ids: Array, accessory_id: String = "") -
 ## décompte une utilisation de l'accessoire porté (design v4 §7 : une remise
 ## à un client consomme comme une vente au marché, pas de traitement spécial),
 ## archive la quête dans "completed" (historique complet, jamais purgé — sert
-## à AchievementService.QUESTS_COMPLETED), avance tutorial_index tant que le
-## tutoriel n'est pas terminé, puis en génère aussitôt une nouvelle.
+## à AchievementService.QUESTS_COMPLETED), avance tutorial_index UNIQUEMENT si
+## la quête complétée vient réellement de TUTORIAL_QUESTS (voir
+## is_tutorial_step sur generate_quest — la quête d'introduction du tutoriel
+## global, start_tutorial_intro_quest, n'en fait jamais partie), puis génère
+## aussitôt une nouvelle quête.
 func complete_quest(variety_ids: Array, accessory_id: String = "") -> bool:
 	if not BouquetService.is_valid_composition(variety_ids):
 		return false
@@ -202,9 +214,8 @@ func complete_quest(variety_ids: Array, accessory_id: String = "") -> bool:
 	SaveManager.add_gold(int(quest["reward_gold"]))
 	AccessoryService.consume_use(accessory_id)
 	SaveManager.data["quests"]["completed"].append(quest)
-	var tutorial_index: int = int(SaveManager.data["quests"]["tutorial_index"])
-	if tutorial_index < TUTORIAL_QUESTS.size():
-		SaveManager.data["quests"]["tutorial_index"] = tutorial_index + 1
+	if quest.get("is_tutorial_step", false):
+		SaveManager.data["quests"]["tutorial_index"] = int(SaveManager.data["quests"]["tutorial_index"]) + 1
 	SaveManager.data["quests"]["active"] = {}
 	SaveManager.save_data()
 	AchievementService.check_all()

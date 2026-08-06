@@ -475,14 +475,19 @@ visuel dans le Jardin lui-même (le service gère l'état, l'UI d'achat/
 contraste avec le petit boulot, §14, qui tourne toutes les 24 h
 indépendamment de sa complétion).
 
-### 13.1 Tutoriel scripté (4 premières quêtes de toute sauvegarde)
+### 13.1 Tutoriel scripté (après la quête d'introduction, voir §13.3)
 
 | # | Catégorie | Diversité min | Accessoire requis | Valeur min | Récompense | Enseigne |
 |---|---|---|---|---|---|---|
-| 1 | Panier | 1 | — | — | 30 | vendre n'importe quel panier |
-| 2 | Bouquet | 1 | Ruban rouge | — | 50 | les accessoires |
-| 3 | Panier | 3 | — | — | 70 | le bonus de diversité |
-| 4 | Bouquet | 1 | — | 80 | 100 | composer pour la valeur |
+| 1 | Bouquet | 1 | Ruban rouge | — | 50 | les accessoires |
+| 2 | Panier | 3 | — | — | 70 | le bonus de diversité |
+| 3 | Bouquet | 1 | — | 80 | 100 | composer pour la valeur |
+
+Une 1ʳᵉ étape "vendre un panier sans contrainte" existait ici à l'origine,
+mais l'onboarding progressif global (TutorialService) enseigne déjà
+composer+vendre AVANT même que le marque-page de quête ne se débloque, et la
+quête d'introduction elle-même (§13.3) exige déjà une vraie vente — retirée
+car elle n'apprenait plus rien de neuf à ce stade.
 
 ### 13.2 Génération aléatoire (à partir de la 5e quête)
 
@@ -490,18 +495,40 @@ indépendamment de sa complétion).
   les arbres n'ont pas de composition à l'Atelier).
 - `min_distinct_varieties` tiré entre 1 et le nombre de variétés disponibles
   dans la catégorie (borné par `MAX_ITEMS = 4`).
-- 50 % de chance d'exiger un accessoire **achetable** (jamais l'accessoire
-  par défaut).
+- 50 % de chance d'exiger un accessoire **achetable de la même catégorie**
+  que la quête (jamais l'accessoire par défaut, ni un accessoire de l'autre
+  famille — un ruban de bouquet exigé sur une quête panier serait impossible
+  à satisfaire, ce carrousel n'apparaît jamais dans CompositionPopup pour
+  cette catégorie).
 - Récompense **[POINT OUVERT] non calibré** : `20 + 15 × min_distinct_varieties`
   → de 35 (diversité 1) à 80 (diversité 4). Récompense **fixe**, jamais le
   prix marché réel de la composition livrée.
 
-### 13.3 Complétion
+### 13.3 Interaction avec l'onboarding progressif (TutorialService)
+
+Le marque-page de quête (et donc tout le système ci-dessus, y compris les 4
+quêtes scriptées) reste **caché jusqu'au dernier palier** de l'onboarding
+global (`STAGE_QUESTS_UNLOCKED`, voir §18) — atteint seulement après 1ʳᵉ
+récolte, 20 puis 50 or gagnés, achat d'une graine peu commune et sa pousse
+effective. À ce moment précis, `TutorialService.refresh()` déclenche
+`QuestService.start_tutorial_intro_quest()` : une quête « bienvenue » écrite
+à la main (3 variétés dont une peu commune), assignée directement à `active`
+**sans passer par `TUTORIAL_QUESTS`**. C'est donc elle, pas
+`TUTORIAL_QUESTS[0]`, que le joueur voit en tout premier.
+
+Cette quête d'intro ne porte pas le marqueur `is_tutorial_step` (voir
+`generate_quest`) : sa complétion ne fait donc jamais avancer
+`tutorial_index`, qui ne bouge que pour une quête réellement tirée de
+`TUTORIAL_QUESTS`. `TUTORIAL_QUESTS[0]` ("le Ruban rouge") reste donc bien
+la 2ᵉ quête proposée au joueur, jamais sautée.
+
+### 13.4 Complétion
 
 `complete_quest` : valide la composition, retire l'inventaire consommé
 (tout ou rien), crédite la récompense fixe, consomme 1 utilisation de
-l'accessoire porté (§11.2), avance le tutoriel d'un cran tant qu'il n'est
-pas terminé, régénère immédiatement une nouvelle quête active. Historique
+l'accessoire porté (§11.2), avance `tutorial_index` d'un cran uniquement si
+la quête complétée vient réellement de `TUTORIAL_QUESTS` (voir §13.3),
+régénère immédiatement une nouvelle quête active. Historique
 `quests.completed` jamais purgé (alimente le succès « quêtes complétées »,
 §15).
 
@@ -514,11 +541,10 @@ variée par jour, indépendante des 3 catégories principales.
 
 | Tâche | Récompense |
 |---|---|
-| Lire 10 minutes | 5 or |
-| Boire un grand verre d'eau | 5 or |
-| Méditer 5 minutes | 5 or |
-| S'étirer 5 minutes | 5 or |
-| Marcher 10 minutes dehors | 5 or |
+| Atteindre 8000 pas aujourd'hui | 5 or |
+| Boire 5 grands verres d'eau | 5 or |
+| Lire pendant 15 minutes | 5 or |
+| Faire une séance de méditation | 5 or |
 
 - Tirage **déterministe par date calendaire** (même job garanti pour la même
   journée, y compris après redémarrage) — un seul par jour, complété ou non.

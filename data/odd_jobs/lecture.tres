@@ -5,5 +5,5 @@
 [resource]
 script = ExtResource("1")
 id = "lecture"
-display_name = "Lire 10 minutes"
+display_name = "Lire pendant 15 minutes"
 reward_gold = 5
