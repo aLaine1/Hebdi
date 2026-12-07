@@ -35,6 +35,7 @@ theme_override_colors/font_focus_color = Color(0.2784314, 0.23921569, 0.2, 1)
 theme_override_colors/font_hover_pressed_color = Color(0.2784314, 0.23921569, 0.2, 1)
 theme_override_colors/button_checked_color = Color(0.2784314, 0.23921569, 0.2, 1)
 text = "Mode développeur (arrosage sans limite)"
+autowrap_mode = 2
 
 [node name="SimulateUpdateButton" type="Button" parent="DevTools" unique_id=598910173]
 visible = false
