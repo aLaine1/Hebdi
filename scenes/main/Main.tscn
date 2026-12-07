@@ -11,6 +11,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/nav_bar/ico_lock.png" id="9"]
 [ext_resource type="PackedScene" path="res://scenes/main/WeeklyRecapPopup.tscn" id="10"]
 [ext_resource type="PackedScene" path="res://scenes/main/AchievementToast.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://scenes/main/UpdateBanner.tscn" id="12"]
 
 [sub_resource type="StyleBoxFlat" id="QuestTabStyle"]
 content_margin_left = 10.0
@@ -263,6 +264,20 @@ anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("2")
 kind = 4
+
+[node name="UpdateBanner" parent="." instance=ExtResource("12")]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = -164.0
+offset_right = -12.0
+offset_bottom = -96.0
+grow_horizontal = 2
+grow_vertical = 0
 
 [node name="CompositionPopup" parent="." instance=ExtResource("4")]
 visible = false

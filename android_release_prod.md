@@ -34,12 +34,19 @@ signature **persistante**, générée une seule fois et jamais recréée.
 
 ## Procédure de build
 
-1. **Bumper la version** dans `export_presets.cfg` (section `[preset.0.options]`) :
-   - `version/code` : **incrémenter à chaque nouvelle version envoyée à
-     l'utilisateur** (obligatoire — Android n'accepte une mise à jour que si
-     le nouveau versionCode est strictement supérieur à l'installé ; Godot
-     ne vérifie rien lui-même, c'est manuel).
-   - `version/name` : cosmétique (ex. `"1.1.0"`), à ajuster librement.
+1. **Bumper la version** — deux endroits, chacun avec un rôle distinct :
+   - `project.godot`, `application/config/version` (ex. `"1.1.0"`) : **la
+     seule source de la version lisible**. Affichée en bas des Réglages
+     (« Hebdi v1.1.0 », voir `scripts/util/app_version.gd`), comparée par la
+     vérification de mise à jour, et reprise comme versionName de l'APK :
+     `version/name` reste **vide** dans `export_presets.cfg` exprès (Godot
+     retombe alors sur ce réglage — vérifiable avec
+     `aapt dump badging builds/android/hebdi.apk`). Ne pas la recopier
+     ailleurs.
+   - `export_presets.cfg`, `version/code` : **incrémenter à chaque nouvelle
+     version envoyée à l'utilisateur** (obligatoire — Android n'accepte une
+     mise à jour que si le nouveau versionCode est strictement supérieur à
+     l'installé ; Godot ne vérifie rien lui-même, c'est manuel).
 
 2. **Builder**, en lisant les identifiants depuis le fichier credentials
    (jamais en dur dans une commande committée) :
@@ -72,6 +79,40 @@ signature **persistante**, générée une seule fois et jamais recréée.
    tant que ces deux conditions restent vraies. Les migrations de format de
    save (voir `SaveManager._migrate_vN_to_vN+1`) gèrent le reste côté
    application.
+
+## Mise à jour in-app (GitHub Releases)
+
+L'app vérifie elle-même s'il existe une version plus récente
+(`autoload/update_service.gd`) : quelques secondes après le lancement, puis
+au retour au premier plan si la dernière vérification date de plus de 6 h.
+Elle interroge `https://api.github.com/repos/<owner>/<repo>/releases/latest`
+et compare le tag à `application/config/version`. Si la version est plus
+récente, une bannière apparaît au-dessus de la barre de navigation ; le
+bouton « Mettre à jour » télécharge l'APK de la release puis ouvre
+l'installeur Android (permission `REQUEST_INSTALL_PACKAGES`, déclarée dans
+`export_presets.cfg` ; la première fois, Android demande d'autoriser
+« Installer des applis inconnues » pour Hebdi). Pas de réseau, aucun dépôt
+configuré ou réponse inattendue : rien ne s'affiche.
+
+- **Dépôt** : `hebdi/update/github_repo` dans `project.godot`, actuellement
+  `"aLaine1/Hebdi"` (https://github.com/aLaine1/Hebdi). Il doit rester
+  **public**, car l'app n'a aucun jeton. Pour changer de dépôt, il suffit de
+  modifier ce réglage ; vide, il désactive la vérification. Tant que le dépôt
+  n'a aucune release, l'API renvoie 404 et rien ne s'affiche.
+- **Publier une version** (après les étapes 1 à 3 ci-dessus) : créer une
+  release GitHub **non brouillon, non pré-version**, taguée `v<version>`
+  (ex. `v1.1.0`, identique à `application/config/version`), avec
+  `builds/android/hebdi.apk` en asset (n'importe quel nom finissant par
+  `.apk`). Par exemple :
+  `gh release create v1.1.0 builds/android/hebdi.apk --repo aLaine1/Hebdi --title "Hebdi 1.1.0" --notes "..."`.
+  L'APK doit être signé avec la clé release, et son `version/code` doit
+  avoir été incrémenté, sinon Android refuse la mise à jour.
+- **Tester sans publier** : mode développeur → « Simuler une mise à jour
+  disponible ». Le bouton propose la version installée + 1 patch, et l'APK
+  est téléchargé depuis `http://127.0.0.1:8765/hebdi.apk`. Sur l'émulateur :
+  builder un APK de version supérieure (signé avec la même clé), le servir
+  avec `python -m http.server 8765 --bind 127.0.0.1 --directory <dossier>`,
+  puis lancer `adb reverse tcp:8765 tcp:8765`.
 
 ## Vérifié le 2026-07-24
 

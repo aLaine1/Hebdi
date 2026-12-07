@@ -36,6 +36,12 @@ theme_override_colors/font_hover_pressed_color = Color(0.2784314, 0.23921569, 0.
 theme_override_colors/button_checked_color = Color(0.2784314, 0.23921569, 0.2, 1)
 text = "Mode développeur (arrosage sans limite)"
 
+[node name="SimulateUpdateButton" type="Button" parent="DevTools" unique_id=598910173]
+visible = false
+layout_mode = 2
+text = "Simuler une mise à jour disponible"
+autowrap_mode = 2
+
 [node name="AdvanceWeekButton" type="Button" parent="DevTools" unique_id=1140742518]
 visible = false
 layout_mode = 2
@@ -96,6 +102,14 @@ layout_mode = 2
 text = "Réinitialiser toute la progression"
 autowrap_mode = 2
 
+[node name="VersionLabel" type="Label" parent="." unique_id=598910180]
+modulate = Color(1, 1, 1, 0.55)
+layout_mode = 2
+size_flags_vertical = 10
+theme_override_font_sizes/font_size = 12
+text = "Hebdi"
+horizontal_alignment = 1
+
 [connection signal="value_changed" from="ReminderTimePicker/HourSpin" to="." method="_on_hour_spin_value_changed"]
 [connection signal="value_changed" from="ReminderTimePicker/MinuteSpin" to="." method="_on_minute_spin_value_changed"]
 [connection signal="toggled" from="DevTools/DevModeToggle" to="." method="_on_dev_mode_toggled"]
@@ -108,4 +122,5 @@ autowrap_mode = 2
 [connection signal="pressed" from="DevTools/ForceQuestButton" to="." method="_on_force_quest_button_pressed"]
 [connection signal="pressed" from="DevTools/ShowHarvestRecapButton" to="." method="_on_show_harvest_recap_button_pressed"]
 [connection signal="pressed" from="DevTools/SkipTutorialButton" to="." method="_on_skip_tutorial_button_pressed"]
+[connection signal="pressed" from="DevTools/SimulateUpdateButton" to="." method="_on_simulate_update_button_pressed"]
 [connection signal="pressed" from="DevTools/ResetButton" to="." method="_on_reset_button_pressed"]

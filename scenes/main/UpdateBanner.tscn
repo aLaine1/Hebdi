@@ -1,0 +1,55 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/main/update_banner.gd" id="1"]
+
+[node name="UpdateBanner" type="PanelContainer"]
+visible = false
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = -164.0
+offset_right = -12.0
+offset_bottom = -96.0
+grow_horizontal = 2
+grow_vertical = 0
+script = ExtResource("1")
+
+[node name="HBox" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Texts" type="VBoxContainer" parent="HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Eyebrow" type="Label" parent="HBox/Texts"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.44, 0.4, 0.34, 1)
+theme_override_font_sizes/font_size = 12
+text = "Mise à jour disponible"
+
+[node name="Message" type="Label" parent="HBox/Texts"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Hebdi v…"
+autowrap_mode = 3
+
+[node name="UpdateButton" type="Button" parent="HBox"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 15
+text = "Mettre à jour"
+
+[node name="CloseButton" type="Button" parent="HBox"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"CloseButton"
+theme_override_font_sizes/font_size = 18
+text = "✕"
+
+[connection signal="pressed" from="HBox/UpdateButton" to="." method="_on_update_button_pressed"]
+[connection signal="pressed" from="HBox/CloseButton" to="." method="_on_close_button_pressed"]

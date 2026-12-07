@@ -11,6 +11,7 @@ config_version=5
 [application]
 
 config/name="Hebdi"
+config/version="1.0.1"
 run/main_scene="res://scenes/main/Main.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 
@@ -31,6 +32,7 @@ OddJobService="*res://autoload/odd_job_service.gd"
 DecorationService="*res://autoload/decoration_service.gd"
 HabitService="*res://autoload/habit_service.gd"
 ReminderService="*res://autoload/reminder_service.gd"
+UpdateService="*res://autoload/update_service.gd"
 
 [display]
 
@@ -43,6 +45,10 @@ window/handheld/orientation=1
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/NotificationSchedulerPlugin/plugin.cfg")
+
+[hebdi]
+
+update/github_repo="aLaine1/Hebdi"
 
 [gui]
 

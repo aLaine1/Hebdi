@@ -24,16 +24,20 @@ extends Control
 @onready var force_quest_button: Button = $DevTools/ForceQuestButton
 @onready var show_harvest_recap_button: Button = $DevTools/ShowHarvestRecapButton
 @onready var skip_tutorial_button: Button = $DevTools/SkipTutorialButton
+@onready var simulate_update_button: Button = $DevTools/SimulateUpdateButton
 @onready var reset_button: Button = $DevTools/ResetButton
+## Version installée, lue depuis project.godot (voir AppVersion) — jamais en dur ici.
+@onready var version_label: Label = $VersionLabel
 
 ## Les boutons dev n'apparaissent qu'en mode développeur.
 @onready var _dev_buttons: Array[Button] = [
 	advance_week_button, advance_month_button, advance_cycle_button,
 	add_gold_button, add_inventory_button, force_market_button, force_quest_button,
-	show_harvest_recap_button, skip_tutorial_button, reset_button,
+	show_harvest_recap_button, skip_tutorial_button, simulate_update_button, reset_button,
 ]
 
 func _ready() -> void:
+	version_label.text = AppVersion.display_label()
 	hour_spin.set_value_no_signal(ReminderService.reminder_hour)
 	minute_spin.set_value_no_signal(ReminderService.reminder_minute)
 	dev_mode_toggle.visible = HabitService.dev_tools_unlocked
@@ -120,6 +124,14 @@ func _on_show_harvest_recap_button_pressed() -> void:
 func _on_skip_tutorial_button_pressed() -> void:
 	TutorialService.dev_skip_tutorial()
 	get_tree().reload_current_scene()
+
+## Injecte une fausse release plus récente (voir
+## UpdateService.dev_simulate_update) : la bannière apparaît au-dessus de la
+## NavBar dès la fermeture des Réglages. Sur l'émulateur, servir un APK de
+## test sur le port 8765 de l'hôte + `adb reverse tcp:8765 tcp:8765` pour que
+## « Mettre à jour » télécharge et ouvre vraiment l'installeur.
+func _on_simulate_update_button_pressed() -> void:
+	UpdateService.dev_simulate_update()
 
 func _on_reset_button_pressed() -> void:
 	IsoWeek.dev_offset_seconds = 0.0  # repart aussi de la date réelle
