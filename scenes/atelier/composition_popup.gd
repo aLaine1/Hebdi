@@ -351,12 +351,18 @@ func _update_price_and_actions() -> void:
 	var ids := _selected_variety_ids()
 	var bonus := AccessoryService.bonus_multiplier_for(_selected_accessory_id)
 	var value := BouquetService.compute_value(ids, bonus)
+	# Remise à un client : le montant affiché inclut la prime de quête, versée
+	# en plus du prix de vente (voir QuestService.complete_quest).
+	var quest := QuestService.get_active_quest()
+	if QuestService.matches(quest, ids, _selected_accessory_id):
+		value += float(quest["reward_gold"])
 	price_label.text = "[center]%d/%d sélectionné(s)[/center]" % [ids.size(), BouquetService.MAX_ITEMS]
 	sell_button.text = str(int(round(value)))
 	sell_button.disabled = ids.size() < BouquetService.MIN_ITEMS
 
 ## Bouton unique et "intelligent" : remet à un client si la composition matche
-## la quête active (récompense fixe), sinon vend au marché (prix courant ×
+## la quête active (prix de vente normal + prime de quête, voir
+## QuestService.complete_quest), sinon vend au marché (prix courant ×
 ## diversité × accessoire) — voir QuestService.matches.
 func _on_sell_button_pressed() -> void:
 	var ids := _selected_variety_ids()

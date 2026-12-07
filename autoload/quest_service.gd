@@ -3,9 +3,11 @@ extends Node
 ## Quêtes clients (design v3 §7, sans PNJ nommé pour cette itération — hors
 ## scope explicite). UNE SEULE quête active à la fois (pas une par catégorie) :
 ## un bouquet/panier composé (BouquetService) qui matche ses critères est remis
-## au client au lieu d'être vendu au marché — récompense en Pièces d'or fixe
-## (pas le prix marché) + progression vers les succès liés aux quêtes
-## (Phase 9). Elle ne disparaît/n'expire jamais tant qu'elle n'est pas
+## au client : il est payé au prix de vente normal (exactement comme au
+## marché, voir BouquetService.sell_bouquet) PLUS une prime fixe en Pièces
+## d'or (`reward_gold`) + progression vers les succès liés aux quêtes
+## (Phase 9). La quête est donc toujours un bonus, jamais une perte par
+## rapport à une vente au marché d'un lot de grande valeur. Elle ne disparaît/n'expire jamais tant qu'elle n'est pas
 ## complétée (à l'opposé du petit boulot quotidien, voir OddJobService, qui lui
 ## tourne toutes les 24h que le joueur y touche ou non) : une seule fois
 ## renouvelée, immédiatement après complétion.
@@ -31,11 +33,11 @@ extends Node
 ##  1. Vendre un panier avec 3 variétés distinctes -> le bonus de diversité.
 ##  2. Vendre un bouquet d'une valeur minimale -> viser une composition riche.
 const TUTORIAL_QUESTS: Array[Dictionary] = [
-	{"category_id": "sport", "min_distinct_varieties": 1, "required_accessory_tag": "ruban_rouge", "min_value_gold": 0.0, "reward_gold": 50,
+	{"category_id": "sport", "min_distinct_varieties": 1, "required_accessory_tag": "ruban_rouge", "min_value_gold": 0.0, "reward_gold": 20,
 		"flavor": "Une cliente cherche un bouquet à offrir, noué d'un ruban rouge — rien de plus élégant pour une occasion spéciale."},
-	{"category_id": "activity", "min_distinct_varieties": 3, "required_accessory_tag": "", "min_value_gold": 0.0, "reward_gold": 70,
+	{"category_id": "activity", "min_distinct_varieties": 3, "required_accessory_tag": "", "min_value_gold": 0.0, "reward_gold": 30,
 		"flavor": "Ce client-ci aime la diversité : il veut un panier composé d'au moins 3 légumes différents."},
-	{"category_id": "sport", "min_distinct_varieties": 1, "required_accessory_tag": "", "min_value_gold": 80.0, "reward_gold": 100,
+	{"category_id": "sport", "min_distinct_varieties": 1, "required_accessory_tag": "", "min_value_gold": 80.0, "reward_gold": 40,
 		"flavor": "Ta dernière cliente dépense sans compter. Elle se demande bien quel genre de bouquet elle pourrait obtenir pour 80 pièces d'or..."},
 ]
 
@@ -46,9 +48,10 @@ const TUTORIAL_QUESTS: Array[Dictionary] = [
 const _RANDOM_CATEGORY_IDS: Array[String] = ["sport", "activity"]
 
 ## [POINT OUVERT] Barème de récompense non calibré (design v3 §13) — valeurs
-## ci-dessous à ajuster librement.
-const _BASE_REWARD_GOLD := 20
-const _REWARD_GOLD_PER_DISTINCT_VARIETY := 15
+## ci-dessous à ajuster librement. Prime versée EN PLUS du prix de vente du
+## lot (voir complete_quest), d'où des montants modestes.
+const _BASE_REWARD_GOLD := 10
+const _REWARD_GOLD_PER_DISTINCT_VARIETY := 8
 
 func get_active_quest() -> Dictionary:
 	return SaveManager.data["quests"]["active"]
@@ -88,7 +91,7 @@ func start_tutorial_intro_quest(category_id: String) -> void:
 		"required_accessory_tag": "",
 		"min_value_gold": 0.0,
 		"require_uncommon_variety": true,
-		"reward_gold": 60,
+		"reward_gold": 25,
 		"flavor": "Tu trouveras ici les requêtes de tes clients. Le client d'aujourd'hui aimerait un bouquet ou un panier composé de 3 variétés différentes, dont au moins une peu commune.",
 	}
 	SaveManager.save_data()
@@ -191,11 +194,11 @@ func matches(quest: Dictionary, variety_ids: Array, accessory_id: String = "") -
 
 	return true
 
-## Remet la composition au client si elle matche la quête active : retire tout
-## de l'InventoryService (tout ou rien), crédite la récompense FIXE de la
-## quête (pas le prix marché — c'est une remise à un client, pas une vente),
-## décompte une utilisation de l'accessoire porté (design v4 §7 : une remise
-## à un client consomme comme une vente au marché, pas de traitement spécial),
+## Remet la composition au client si elle matche la quête active : la vend
+## exactement comme au marché via BouquetService.sell_bouquet (retrait tout ou
+## rien de l'InventoryService, prix de vente normal × diversité × accessoire,
+## décompte d'une utilisation de l'accessoire porté — design v4 §7 — et stats
+## de vente), PUIS crédite en plus la prime fixe de la quête (`reward_gold`),
 ## archive la quête dans "completed" (historique complet, jamais purgé — sert
 ## à AchievementService.QUESTS_COMPLETED), avance tutorial_index UNIQUEMENT si
 ## la quête complétée vient réellement de TUTORIAL_QUESTS (voir
@@ -208,11 +211,11 @@ func complete_quest(variety_ids: Array, accessory_id: String = "") -> bool:
 	var quest := get_active_quest()
 	if not matches(quest, variety_ids, accessory_id):
 		return false
-	if not InventoryService.remove_composition(variety_ids):
+	var bonus := AccessoryService.bonus_multiplier_for(accessory_id)
+	if not BouquetService.sell_bouquet(variety_ids, bonus, accessory_id):
 		return false
 
 	SaveManager.add_gold(int(quest["reward_gold"]))
-	AccessoryService.consume_use(accessory_id)
 	SaveManager.data["quests"]["completed"].append(quest)
 	if quest.get("is_tutorial_step", false):
 		SaveManager.data["quests"]["tutorial_index"] = int(SaveManager.data["quests"]["tutorial_index"]) + 1

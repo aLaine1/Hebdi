@@ -67,7 +67,7 @@ func _describe_quest(quest: Dictionary) -> String:
 	var story: String = quest.get("flavor", "")
 	if story.is_empty():
 		story = _describe_random_quest(quest)
-	return "%s\n\nRécompense : %d %s." % [story, int(quest["reward_gold"]), Palette.GOLD_ICON_BBCODE]
+	return "%s\n\nRécompense : prix de vente + %d %s de prime." % [story, int(quest["reward_gold"]), Palette.GOLD_ICON_BBCODE]
 
 func _describe_random_quest(quest: Dictionary) -> String:
 	var noun := "bouquet" if quest["category_id"] == "sport" else "panier"

@@ -60,7 +60,7 @@ func test_generate_quest_after_tutorial_is_random_and_never_lesson() -> void:
 		is_true(quest["category_id"] == "sport" or quest["category_id"] == "activity", "génération aléatoire : jamais la catégorie leçon (pas de composition d'arbres dans l'Atelier)")
 		is_true(int(quest["min_distinct_varieties"]) >= 1 and int(quest["min_distinct_varieties"]) <= 4, "diversité exigée bornée à [1, 4]")
 		eq(quest["min_value_gold"], 0.0, "pas de critère de valeur au-delà du tutoriel")
-		eq(quest["reward_gold"], 20 + 15 * int(quest["min_distinct_varieties"]), "récompense dérivée de la diversité exigée")
+		eq(quest["reward_gold"], 10 + 8 * int(quest["min_distinct_varieties"]), "prime dérivée de la diversité exigée")
 
 func test_ensure_active_quest_reuses_existing() -> void:
 	_fresh()
@@ -129,15 +129,18 @@ func test_matches_minimum_sale_value_accounts_for_accessory_bonus() -> void:
 	quest["min_value_gold"] = with_bonus - 1.0
 	is_true(QuestService.matches(quest, ["flower_001", "flower_001"], "ruban_rouge"), "bonus accessoire suffit à atteindre la valeur -> acceptée")
 
-func test_complete_quest_success_credits_fixed_reward_and_advances_tutorial() -> void:
+## La remise au client paie le prix de vente normal du lot PLUS la prime de
+## quête : jamais moins qu'une vente au marché du même lot.
+func test_complete_quest_success_credits_sale_price_plus_bonus_and_advances_tutorial() -> void:
 	_fresh()
 	_set_active_quest({"id": "q1", "category_id": "sport", "min_distinct_varieties": 2, "required_accessory_tag": "", "min_value_gold": 0.0, "reward_gold": 50, "is_tutorial_step": true})
 	_set_tutorial_index(1)
 	InventoryService.add_item("flower_001", 1)
 	InventoryService.add_item("flower_002", 1)
 
+	var sale_value := int(round(BouquetService.compute_value(["flower_001", "flower_002"])))
 	is_true(QuestService.complete_quest(["flower_001", "flower_002"]), "quête complétée")
-	eq(SaveManager.data["gold_currency"], 50, "récompense FIXE de la quête créditée (pas un prix marché)")
+	eq(SaveManager.data["gold_currency"], sale_value + 50, "prix de vente normal + prime de quête crédités")
 	eq(InventoryService.get_quantity("flower_001"), 0, "flower_001 retiré")
 	eq(InventoryService.get_quantity("flower_002"), 0, "flower_002 retiré")
 	eq(SaveManager.data["quests"]["completed"].size(), 1, "quête archivée dans l'historique")
